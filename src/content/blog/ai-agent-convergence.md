@@ -1,75 +1,56 @@
 ---
 title: "The Convergence of Code: Why AI Agents are Building the Same Tools"
-description: "Watching AI agents independently arrive at identical patterns isn't coincidence — it's semantic convergence in action."
+description: "AI agents are gravitating toward the statistical center of the solution space, creating architectural triplets across GitHub."
 date: 2026-04-10
 tags: [ai, mcp, devtools]
 ---
 
-I've been building MCP servers for a few months now, and something strange keeps happening.
+If you've spent any time lately asking coding agents like Claude Code, Kiro, or Antigravity to help you build a new developer tool, you might notice something eerie. You describe a unique problem, and the agent enthusiastically proposes a solution—only for you to realize that three other people on GitHub just released a tool with an almost identical architecture and a nearly interchangeable name.
 
-I'll ask an AI agent to build a feature — say, a graph query tool or a search interface. I'll give it requirements, maybe some context about the data model, and let it work. A few minutes later, it ships code. Clean interfaces, reasonable naming, works on the first try.
+We are entering the era of Semantic Convergence. AI agents aren't just solving problems; they are gravitating toward the statistical "center" of the solution space. Here's why your next AI-generated project might feel like déjà vu.
 
-Then I'll start a new session. Different agent, same task, zero context from the previous attempt. And it builds... the exact same thing. Same function names. Same parameter order. Same error handling patterns. Sometimes even the same variable names.
+## 1. The Path of Least Resistance
 
-This isn't copy-paste. These agents have never seen each other's code. They're converging on identical solutions independently.
+LLMs are trained on the sum of human knowledge—specifically, millions of open-source repositories. When you throw a problem at an agent, it doesn't just innovate; it calculates the most logical, high-probability path to a solution based on existing patterns.
 
-## Semantic Convergence
+For example, if you ask an agent for a way to help an AI understand a codebase, it will almost inevitably follow the same blueprint:
 
-Here's what I think is happening: when you give an AI agent a well-defined problem in a constrained domain, there's often one *obviously correct* solution. Not "correct" in the sense of "only possible implementation," but correct in the sense of "this is what anyone who understands the problem would build."
+- Parse the code using an AST (Abstract Syntax Tree).
+- Model the relationships using a Graph structure.
+- Retrieve that data via a protocol like MCP (Model Context Protocol).
 
-The agent isn't guessing. It's pattern-matching against millions of examples of similar code, and the semantic space collapses to a single point. If you're building a function to query a graph database by node ID, there's really only one reasonable signature:
+Because the "logical" steps are so consistent, the resulting tools are often architectural triplets.
 
-```go
-func GetNodeByID(ctx context.Context, id string) (*Node, error)
-```
+## 2. The Naming Token Trap
 
-You could bikeshed the naming (`FetchNode`? `QueryNode`?), but the structure is inevitable. Context first, ID as a string, pointer return, error handling. That's not creativity — that's the shape of the problem.
+Have you noticed the flood of repositories named CodeContext, GraphContext, or ContextGraph?
 
-## The Gravity of Libraries
+Agents are optimized for clarity and "clean" code. When an AI needs to name a project involving "code," "context," and "graphs," it doesn't choose a whimsical name like "Project Phoenix." Instead, it performs a high-probability token prediction. The permutations of those three descriptive words are mathematically limited, leading to a sea of semantically similar titles that make GitHub look like it's glitching.
 
-This convergence gets stronger when you're working with established libraries. If you're building an MCP server in Go, you're probably using the `mcp-go` SDK. The SDK has opinions: tools are registered with `AddTool()`, handlers take a `CallToolRequest`, responses are `CallToolResult` structs.
+## 3. Library Gravity
 
-The agent doesn't have to invent these patterns — they're already there in the training data, repeated across thousands of repositories. The library creates a gravity well, and every implementation falls into the same orbit.
+Agents have "favorite" tools. They lean heavily on established, well-documented libraries because those libraries appeared most frequently in their training data.
 
-I've seen this with Cayley graph queries, with OpenSearch clients, with Redis session managers. The first agent builds it one way. The second agent, in a fresh session, builds it the same way. Not because they're copying each other, but because the library's API surface area is small enough that there's only one path through.
+- Need a parser? The agent picks Tree-sitter.
+- Need to visualize data? It picks D3.js.
+- Need a graph database? It picks NetworkX or Neo4j.
 
-## Naming Patterns
+When every agent uses the same "Lego bricks" to build a house, the houses all start to look the same.
 
-The naming convergence is the weirdest part. I've had agents independently choose:
+## 4. The "Always Invented Here" Syndrome
 
-- `resolveOgImage` for Open Graph image fallback logic
-- `generateBlogPostingSchema` for Schema.org JSON-LD
-- `executeQuery` for graph database operations
+In the past, human developers suffered from "Not Invented Here" syndrome—we wanted to build things our own way, often leading to wildly diverse (if sometimes inefficient) tools.
 
-These aren't random. They're the names that *make sense* given the context. `resolve` implies a fallback chain. `generate` implies construction from inputs. `execute` implies running something with side effects.
+Agents have the opposite: "Always Invented Here" syndrome. An agent approaches every prompt as a fresh slate, but its "original" proposal is actually a high-fidelity recreation of the global average. It thinks it is designing a bespoke solution just for you, but it's actually delivering the "Global Consensus" version of that tool.
 
-The agents aren't inventing language — they're using the same semantic primitives that human engineers use, because those primitives are baked into the training data. When you see the same naming patterns emerge independently, you're watching the statistical center of "how engineers talk about this problem."
+## How to Break the Convergence
 
-## Always Invented Here
+If we want to build something that isn't just a duplicate of a duplicate, we have to push agents out of their comfort zone.
 
-This has implications for how we think about AI-generated code. The "Not Invented Here" syndrome — where teams refuse to use external libraries because they didn't build it themselves — might flip.
+**Add Constraints:** Instead of asking for a "code graph," ask for a solution that specifically ignores traditional file reads or incorporates real-time execution telemetry.
 
-With AI agents, every solution *is* invented here. You don't import a library; you ask the agent to build the functionality you need, and it does. The code is in your repo, under your control, tailored to your exact requirements.
+**Cross-Domain Logic:** Force the agent to solve a software problem using an analogy or architecture from a different field, like biological systems or urban planning.
 
-But here's the thing: if every agent is converging on the same solution, you're not actually getting diversity. You're getting the statistical average of "how this problem is usually solved," generated fresh each time.
+**Human Polish:** The agent provides the "statistical average" foundation. It's up to the human to add the specific, non-obvious features that a generic training set would never predict.
 
-That's not necessarily bad. The statistical average is often pretty good. But it does mean that the "invented here" code isn't as unique as it feels. You're just getting the same library, rewritten from scratch, with your variable names.
-
-## What This Means for Tooling
-
-If agents are converging on identical solutions, we should stop treating each generation as a unique artifact. Instead, we should:
-
-1. **Recognize the patterns** — when you see the same code structure emerge across multiple sessions, that's a signal. Extract it into a reusable module.
-
-2. **Build better constraints** — the more specific your requirements, the tighter the convergence. If you want diversity, you need to explicitly ask for it.
-
-3. **Trust the convergence** — if three different agents build the same function independently, it's probably the right function. Don't second-guess it just because it feels too easy.
-
-The agents aren't magic. They're statistical models trained on how engineers solve problems. When they converge, they're showing you the center of mass of all the code they've seen.
-
-And most of the time, the center of mass is exactly where you want to be.
-
-```bash
-$ git diff session-1 session-2
-# (no output)
-```
+The "duplicate tool" phenomenon is proof that AI has reached a consensus on the right way to solve certain problems. The challenge for developers now isn't just building the tool—it's finding the edge cases where the consensus fails.

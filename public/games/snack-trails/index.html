@@ -1,0 +1,2350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf8ef">
+<title>Snack Trails · Learning games</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #233d2e;
+    --muted: #5f6b58;
+    --green: #286044;
+    --paper: #faf8ef;
+    --card: #fffdf6;
+    --border: #e6e1d0;
+    --shadow: 0 3px 0 #eae4d4, 0 10px 25px #4c472908;
+    font-family: "DM Sans", "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); }
+  button { color: inherit; font: inherit; cursor: pointer; }
+  button:focus-visible, #board:focus-visible { outline: 3px solid #397954; outline-offset: 3px; }
+  button:disabled { cursor: default; }
+  button:not(:disabled):active { translate: 0 1px; }
+  button, canvas { -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; }
+  canvas.responsive-badge { width: var(--badge-size); height: var(--badge-size); }
+  button canvas, .art { pointer-events: none; }
+  [hidden] { display: none !important; }
+
+  .shell { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+  .masthead { border-bottom: 1px solid #e9e3d3; }
+  .masthead-inner {
+    min-height: 73px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center; gap: 14px;
+  }
+  #sound { justify-self: end; }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px; font-size: 23px;
+    font-weight: 850; letter-spacing: -.9px; line-height: 1;
+  }
+  .brand-icon {
+    width: 38px; height: 38px; display: grid; place-items: center;
+    border-radius: 13px; background: #f8d875; border: 1px solid #edc964;
+    transform: rotate(-7deg);
+  }
+  .pill-button {
+    min-height: 44px; padding: 0 15px; border-radius: 100px; border: 1px solid var(--border);
+    background: var(--card); display: inline-flex; align-items: center; justify-content: center;
+    gap: 7px; color: var(--ink); font-size: 13px; font-weight: 750; white-space: nowrap;
+  }
+  .pill-button:hover { background: #f2f0e3; border-color: #d5d3bc; }
+  .activity-menu {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px;
+    border: 1px solid var(--border); border-radius: 15px; background: #f0ebde;
+  }
+  .activity {
+    min-height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: center;
+    gap: 7px; border: 1px solid transparent; border-radius: 11px; background: transparent;
+    color: var(--muted); font-size: 13px; font-weight: 800;
+  }
+  .activity:hover { background: #faf6e9; }
+  .activity[aria-pressed="true"] { color: var(--ink); background: var(--card); border-color: var(--border); }
+
+  main { padding-bottom: 38px; }
+  .hero {
+    position: relative; isolation: isolate; text-align: center;
+    padding: 32px 0 30px; overflow: hidden;
+  }
+  .hero h1 {
+    margin: 0; font-size: clamp(2.6rem, 5.4vw, 4.15rem);
+    line-height: 1.03; font-weight: 900; letter-spacing: -.066em;
+  }
+  .hero h1 span { color: #33704d; }
+  .hero p {
+    margin: 10px 0 0; color: var(--muted); font-size: 16px; font-weight: 550;
+  }
+  .hero-art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+
+  .layout { display: grid; grid-template-columns: 276px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .sidebar { display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 23px; box-shadow: var(--shadow); }
+  .settings { padding: 17px; }
+  .settings h2 { margin: 0 0 12px; font-size: 19px; line-height: 1.2; font-weight: 850; letter-spacing: -.4px; }
+  .roster-tabs {
+    display: grid; grid-template-columns: minmax(0, .93fr) minmax(0, 1.23fr) minmax(0, 1fr);
+    gap: 4px; margin-bottom: 8px;
+  }
+  .roster-tab {
+    min-height: 44px; padding: 3px 2px; background: #f7f5eb; border: 1px solid var(--border);
+    border-radius: 10px; font-size: 11px; font-weight: 800; line-height: 1.12;
+  }
+  .roster-tab:hover { background: #eef1df; }
+  .roster-tab[aria-pressed="true"] { background: #e9f1d8; border-color: #c3d3a9; color: #28553c; }
+  .friend-group { display: grid; gap: 7px; }
+  .animal-friends { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ring-friends, .pup-friends { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ring-friends .friend:last-child:nth-child(3n + 1) { grid-column: 2; }
+  .friend {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; width: 100%; min-height: 69px; padding: 4px 1px; border: 1px solid transparent;
+    border-radius: 13px; background: #f7f5eb; font-size: 13px; font-weight: 780; text-align: center;
+  }
+  .friend:hover { background: #eef1df; }
+  .friend[aria-pressed="true"] { background: #e9f1d8; border-color: #c3d3a9; color: #28553c; }
+  .avatar { display: grid; place-items: center; flex: 0 0 39px; width: 39px; height: 39px; border-radius: 11px; background: var(--avatar); }
+  .chosen {
+    position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; border-radius: 50%;
+    display: none; place-items: center; background: #387650; color: white;
+  }
+  .friend[aria-pressed="true"] .chosen { display: grid; }
+  .levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .level {
+    min-height: 56px; padding: 4px 1px; border: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border-radius: 12px; background: #f9f6eb; font-size: 13px; font-weight: 800;
+  }
+  .level:hover { background: #eef1df; }
+  .level[aria-pressed="true"] { border-color: #286044; background: #286044; color: #fffef5; }
+  .maze-picker {
+    display: grid; gap: 7px;
+    margin-top: 13px; padding-top: 12px; border-top: 1px solid #ede8d9;
+  }
+  .maze-picker > span { font-size: 13px; color: var(--muted); font-weight: 750; }
+  .maze-buttons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .maze-number {
+    position: relative; min-width: 0; height: 44px; padding: 0; border-radius: 10px; border: 1px solid transparent;
+    background: #f3f0e3; font-size: 15px; font-weight: 800;
+  }
+  .maze-number:hover { background: #e9eedc; }
+  .maze-number[aria-pressed="true"] { border-color: #bdcfa7; background: #e8efd9; color: #28553c; }
+  .maze-number[data-done]::after {
+    content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px;
+    border-radius: 50%; background: #bd761c;
+  }
+
+  .game { padding: 18px; min-width: 0; }
+  .game-top { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; min-width: 0; }
+  .snack-icon {
+    flex: 0 0 49px; width: 49px; height: 49px; background: #faedbf; border-radius: 14px;
+    display: grid; place-items: center;
+  }
+  .game-info { flex: 1; min-width: 0; }
+  .game-info h2 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 850; letter-spacing: -.7px; }
+  .game-info p { margin: 3px 0 0; color: var(--muted); font-size: 13px; font-weight: 650; }
+  .board-frame {
+    position: relative; overflow: hidden; border-radius: 17px; border: 1px solid #e1c38b;
+    background: #f0deb2;
+  }
+  #board { width: 100%; height: auto; aspect-ratio: 1.92; touch-action: none; cursor: pointer; }
+  #board:focus-visible { outline-offset: -5px; }
+  .controls { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .instructions { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; font-weight: 650; }
+  .instructions canvas { flex: none; }
+  .move-buttons { display: flex; gap: 7px; }
+  .move {
+    width: 52px; height: 49px; display: grid; place-items: center; border-radius: 13px;
+    border: 1px solid #d6e0ca; background: #eef2e4; box-shadow: 0 2px 0 #dbe3d2;
+    color: #2d6247;
+  }
+  .move:hover:not(:disabled) { background: #e1ecd5; border-color: #baccac; }
+  .move:disabled { opacity: .55; }
+  .win {
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 8px;
+    background: #59401e46;
+  }
+  .win-card {
+    position: relative; width: min(310px, 100%); text-align: center; padding: 15px 20px 19px;
+    border-radius: 22px; border: 1px solid #e9d7a8; background: #fffaf0;
+    box-shadow: 0 5px 0 #5e3a2825, 0 8px 25px #543c2250;
+    animation: pop 260ms ease-out both;
+  }
+  .win-art { display: flex; justify-content: center; align-items: center; gap: 3px; }
+  .win-card h3 { margin: 2px 0 3px; font-size: 29px; letter-spacing: -.9px; line-height: 1.05; }
+  .win-card p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+  .next { min-height: 45px; border: 0; border-radius: 12px; background: var(--green); color: white; padding: 0 16px; font-weight: 800; }
+  .next:hover { background: #1f5139; }
+  @keyframes pop { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .win-card { animation: none; } }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+
+  #spelling-game .hero h1 span { color: #475d9d; }
+  .spell-helpers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .spell-helpers .friend { --avatar: #e8e9f4; }
+  .spell-helpers .friend[aria-pressed="true"] { background: #e8edf9; border-color: #bcc9e8; color: #3a4d87; }
+  .spell-length-settings { margin-top: 14px; padding-top: 14px; border-top: 1px solid #ede8d9; }
+  .spell-lengths { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .spell-lengths .level { min-height: 47px; }
+  .spell-lengths .level[aria-pressed="true"] { background: #475d9d; border-color: #475d9d; }
+  .ring-count {
+    display: flex; flex: none; align-items: center; gap: 5px; padding: 5px 10px 5px 6px;
+    border: 1px solid #e8d198; border-radius: 100px; background: #fff3cc; color: #6a4b27;
+    font-size: 13px; font-weight: 800;
+  }
+  .spelling-clue {
+    display: grid; grid-template-columns: 1fr minmax(145px, 1.16fr) 1fr; gap: 14px;
+    align-items: center; justify-items: center; min-height: 180px; padding: 14px;
+    border: 1px solid #d9e1f2; border-radius: 17px;
+    background: radial-gradient(circle at 12% 27%, #d3dbf0 2px, transparent 3px),
+      radial-gradient(circle at 69% 19%, #d3dbf0 3px, transparent 4px),
+      radial-gradient(circle at 24% 82%, #e6d5a7 2px, transparent 3px),
+      radial-gradient(circle at 87% 75%, #d3dbf0 2px, transparent 3px), #edf1fb;
+  }
+  .spell-guide { display: grid; justify-items: center; gap: 4px; font-weight: 800; color: #435486; }
+  .guide-picture {
+    display: grid; place-items: center; width: 85px; height: 85px;
+    border: 1px solid #cfd9f0; border-radius: 50%; background: #e1e8fa;
+  }
+  .spelling-clue[data-solved] .guide-picture {
+    border-color: #bdd5a9; background: #e7f0da; animation: cheer 280ms ease-out;
+  }
+  @keyframes cheer { 45% { transform: translateY(-5px) scale(1.08); } }
+  @media (prefers-reduced-motion: reduce) { .spelling-clue[data-solved] .guide-picture { animation: none; } }
+  .word-picture-frame {
+    display: grid; place-items: center; width: min(100%, 184px); min-height: 144px;
+    border: 1px solid #e6e1d3; border-radius: 17px; background: #fffaf0; box-shadow: 0 3px 0 #dce3f3;
+  }
+  .clue-actions { display: grid; gap: 7px; }
+  .clue-actions .pill-button { color: #3a4d87; }
+  .clue-actions .pill-button[aria-pressed="true"] { background: #dfe7fb; border-color: #b9c9ee; }
+  .word-building { display: grid; justify-items: center; gap: 14px; padding: 18px 0 0; }
+  .word-slots, .letter-tiles { display: flex; justify-content: center; gap: 9px; }
+  .word-slot, .letter-tile {
+    display: grid; place-items: center; width: 66px; height: 64px;
+    border-radius: 13px; font-size: 35px; font-weight: 850; line-height: 1;
+  }
+  .word-slot { border: 2px solid #dddccf; background: #f4f2e9; color: #5b6258; }
+  .word-slot.current { border-color: #7c91c4; border-style: dashed; background: #f0f3fb; }
+  .word-slot.filled { border-color: #c0d7ad; background: #e7f0da; color: #2f6345; }
+  .letter-tile { border: 1px solid #e4c369; background: #ffe7a2; color: #514125; box-shadow: 0 3px 0 #e7cc7e; }
+  .letter-tile:hover:not(:disabled) { background: #ffdc7d; }
+  .letter-tile:disabled { border-color: #e5dfcd; background: #f5f1e5; color: #716951; box-shadow: none; }
+  .letter-tile.miss { background: #fce4d8; border-color: #d9a590; box-shadow: 0 3px 0 #e3b9a4; }
+  .spelling-footer { min-height: 47px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+  .spelling-status { margin: 0; color: var(--muted); font-size: 14px; font-weight: 750; text-align: center; }
+  .spelling-status.solved { color: #2f6345; }
+
+  #maths-game .hero h1 span { color: #48744e; }
+  #memory-game .hero h1 span { color: #5b5288; }
+  #focus-game .hero h1 span { color: #915b35; }
+  .practice-modes { display: grid; gap: 7px; }
+  .practice-mode { flex-direction: row; min-height: 52px; gap: 7px; }
+  .game-top .practice-reset { flex: none; }
+  .practice-stage {
+    min-height: 160px; display: grid; place-content: center; justify-items: center; gap: 10px;
+    padding: 15px; border: 1px solid #dce3ce; border-radius: 17px; background: #edf2e3;
+  }
+  .math-stage { grid-template-columns: minmax(0, 1fr); justify-content: stretch; }
+  .math-groups { display: flex; justify-content: center; align-items: center; width: 100%; gap: 8px; }
+  .ring-set { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: min(100%, 254px); }
+  .math-groups.two-sets .ring-set { width: min(43%, 160px); }
+  .count-token {
+    position: relative; display: grid; place-items: center; flex: 0 0 46px; width: 46px; height: 46px;
+    padding: 0; border-radius: 11px; border: 1px solid #d9d7b9; background: #fff9df;
+  }
+  .count-token[aria-pressed="true"] { border-color: #94b191; background: #dcebcf; }
+  .count-token.removed { opacity: .66; }
+  .count-token.removed::after {
+    content: ""; position: absolute; width: 29px; height: 3px; border-radius: 2px;
+    background: #91574d; transform: rotate(-44deg);
+  }
+  .math-sign, .math-equation { color: #315641; font-weight: 850; }
+  .math-sign { font-size: 26px; }
+  .math-equation { margin: 0; font-size: clamp(1.2rem, 3.5vw, 1.62rem); }
+  .practice-actions { display: grid; justify-items: center; gap: 11px; padding-top: 12px; }
+  .practice-status { margin: 0; color: var(--muted); text-align: center; font-size: 14px; font-weight: 750; }
+  .practice-status.solved { color: #2f6345; }
+  .answer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .answer-grid.picture-choices { width: min(100%, 380px); }
+  .practice-answer { min-height: 58px; padding: 0; }
+  .practice-answer.picture { width: auto; height: auto; }
+  .practice-answer.correct { border-color: #a7c79b; background: #e4efd5; color: #285c40; }
+  .practice-footer {
+    min-height: 47px; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 9px;
+  }
+  .memory-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px;
+    width: min(100%, 410px);
+  }
+  .memory-grid[data-pairs="6"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .memory-stage { place-content: stretch; border-color: #ddd9ed; background: #eeecf7; }
+  .memory-card {
+    min-width: 0; height: 85px; display: grid; place-items: center; padding: 0;
+    border: 1px solid #4b4e82; border-radius: 14px; background: #53588f; box-shadow: 0 3px 0 #414574;
+  }
+  .memory-card:hover:not([aria-disabled="true"]) { background: #646aa2; }
+  .memory-card[data-face-up] { border-color: #c8bedc; background: #fff9ed; box-shadow: 0 3px 0 #d5cde4; }
+  .memory-card[data-matched] { border-color: #b3cca4; background: #e7f0db; box-shadow: 0 3px 0 #c5d8bd; }
+  .focus-stage { min-height: 116px; border-color: #e8d5b6; background: #faefdc; }
+  .focus-target { display: grid; place-items: center; }
+  .pattern-row { display: flex; justify-content: center; gap: 7px; }
+  .pattern-piece {
+    width: 63px; height: 63px; display: grid; place-items: center; border: 1px solid #e4d2b1;
+    border-radius: 12px; background: #fffbef; color: #744d38; font-size: 29px; font-weight: 850;
+  }
+  .pattern-piece.placeholder { border: 2px dashed #b99269; background: #f6e6ca; }
+
+  @media (max-width: 900px) {
+    .shell { width: calc(100% - 40px); }
+    .layout { grid-template-columns: 222px minmax(0, 1fr); gap: 16px; }
+    .settings, .game { padding: 14px; }
+    .instructions { max-width: 160px; }
+    .move { width: 45px; height: 45px; }
+    #board { aspect-ratio: 1.67; }
+    .ring-friends .friend, .pup-friends .friend { font-size: 11px; }
+    .spell-helpers .friend { font-size: 11px; }
+    .spelling-clue { grid-template-columns: minmax(78px, 1fr) minmax(128px, 1.1fr) minmax(98px, 1fr); gap: 8px; }
+    .clue-actions .pill-button { padding-inline: 9px; }
+    .masthead-inner { grid-template-columns: 1fr auto; gap: 6px 10px; padding-block: 7px; }
+    .activity-menu { grid-row: 2; grid-column: 1 / -1; padding: 2px; }
+    .pattern-piece { width: 51px; height: 56px; }
+    .pattern-piece canvas { width: 44px; height: 44px; }
+  }
+
+  @media (max-width: 680px) {
+    .shell { width: calc(100% - 26px); }
+    .activity { flex-direction: column; gap: 2px; padding: 3px 1px; font-size: 11px; }
+    .brand { font-size: 20px; }
+    .brand-icon { width: 34px; height: 34px; }
+    .hero { padding: 14px 0 17px; }
+    .hero p { margin-top: 7px; font-size: 13px; }
+    .layout { grid-template-columns: 1fr; gap: 13px; }
+    .sidebar { gap: 9px; }
+    .card { border-radius: 17px; }
+    .settings { padding: 10px; }
+    .settings h2 { font-size: 15px; margin-bottom: 8px; }
+    .friend-group { gap: 4px; }
+    .animal-friends, .ring-friends { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ring-friends .friend:last-child:nth-child(3n + 1) { grid-column: auto; }
+    .friend {
+      min-height: 49px; padding: 3px 1px; gap: 0;
+      border-radius: 9px; font-size: 11px; line-height: 1.1;
+    }
+    .avatar { flex-basis: 29px; width: 29px; height: 29px; border-radius: 8px; }
+    .avatar canvas { width: 27px; height: 27px; }
+    .friend[aria-pressed="true"] .chosen { display: none; }
+    .level-settings { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px 9px; }
+    .level-settings h2 { margin: 0; }
+    .levels { grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr) minmax(0, 1fr); gap: 4px; }
+    .level { min-height: 44px; border-radius: 9px; font-size: 11px; }
+    .level canvas { width: 15px; height: 15px; }
+    .maze-picker { grid-column: 1 / -1; margin: 0; padding-top: 7px; gap: 0; }
+    .maze-picker > span { display: none; }
+    .maze-number { border-radius: 8px; }
+    .game { padding: 11px; }
+    .game-top { margin-bottom: 10px; gap: 7px; }
+    .snack-icon { width: 39px; height: 39px; flex-basis: 39px; border-radius: 11px; }
+    .snack-icon canvas { width: 30px; height: 30px; }
+    .game-info h2 { font-size: 19px; }
+    .game-info p { font-size: 12px; }
+    .pill-button { padding: 0 9px; font-size: 12px; }
+    .board-frame { border-radius: 12px; }
+    .controls { margin-top: 11px; }
+    .instructions { font-size: 11px; gap: 5px; }
+    .instructions canvas { display: none; }
+    .move-buttons { gap: 4px; }
+    .move { width: 44px; height: 44px; border-radius: 10px; }
+    .win-card { padding: 10px 14px 12px; }
+    .win-art canvas { width: 42px; height: 42px; }
+    .win-art canvas[data-icon] { width: 26px; height: 26px; }
+    .win-card h3 { font-size: 25px; }
+    .win-card p { margin-bottom: 8px; }
+    .spell-helpers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .spell-length-settings {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+      gap: 8px; margin-top: 8px; padding-top: 7px;
+    }
+    .spell-length-settings h2 { margin: 0; }
+    .spell-lengths { gap: 4px; }
+    .spell-lengths .level { min-height: 44px; }
+    .spelling-clue {
+      grid-template-columns: minmax(57px, 1fr) minmax(88px, 1.28fr) minmax(96px, 1fr);
+      min-height: 114px; padding: 7px; gap: 5px; border-radius: 12px;
+    }
+    .spell-guide { font-size: 12px; }
+    .guide-picture { width: 57px; height: 57px; }
+    .guide-picture canvas { width: 53px; height: 53px; }
+    .word-picture-frame { min-height: 96px; border-radius: 12px; }
+    .word-picture-frame canvas { width: 86px; height: 86px; }
+    .clue-actions { gap: 4px; }
+    .clue-actions .pill-button { gap: 4px; padding-inline: 6px; font-size: 10px; }
+    .clue-actions canvas { width: 13px; height: 13px; }
+    .word-building { padding-top: 12px; gap: 10px; }
+    .word-slots, .letter-tiles { gap: 7px; }
+    .word-slot, .letter-tile { width: 54px; height: 51px; font-size: 28px; border-radius: 11px; }
+    .practice-modes { grid-template-columns: 1fr 1fr; gap: 5px; }
+    .practice-mode { min-height: 45px; }
+    .practice-stage { min-height: 130px; padding: 10px; border-radius: 12px; }
+    .count-token { flex-basis: 44px; width: 44px; height: 44px; }
+    .math-groups { gap: 5px; }
+    .ring-set { gap: 3px; }
+    .practice-status { font-size: 13px; }
+    .memory-grid { gap: 7px; }
+    .memory-card { height: 68px; border-radius: 10px; }
+    .memory-card canvas { max-width: 48px; max-height: 48px; }
+    .focus-stage { min-height: 92px; }
+    .pattern-row { gap: 5px; }
+    .pattern-piece { width: clamp(34px, 11vw, 54px); height: 48px; }
+    .pattern-piece canvas { width: min(9vw, 44px); height: min(9vw, 44px); }
+  }
+  @media (max-width: 370px) {
+    .hero h1 { font-size: 2.2rem; }
+    .hero-art { opacity: .22; }
+    .game-info h2 { font-size: 17px; letter-spacing: -.4px; }
+    #restart { width: 44px; padding: 0; }
+    #restart span { display: none; }
+    .controls { flex-direction: column; gap: 6px; }
+    .instructions { max-width: none; }
+    .win { padding: 4px; }
+    .win-card { padding-block: 7px; }
+    .win-art canvas { width: 33px; height: 33px; }
+    .spell-helpers .friend { font-size: 10px; }
+    .ring-count { font-size: 11px; }
+  }
+</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="brand"><span class="brand-icon"><canvas data-icon="compass" width="23" height="23" aria-hidden="true"></canvas></span>Snack Trails</div>
+      <nav class="activity-menu" aria-label="Choose a game">
+        <button class="activity" type="button" data-game="maze-game" aria-controls="maze-game" aria-pressed="true">
+          <canvas data-icon="maze" width="18" height="18" aria-hidden="true"></canvas>Mazes
+        </button>
+        <button class="activity" type="button" data-game="spelling-game" aria-controls="spelling-game" aria-pressed="false">
+          <canvas data-icon="letters" width="18" height="18" aria-hidden="true"></canvas>Spelling
+        </button>
+        <button class="activity" type="button" data-game="maths-game" aria-controls="maths-game" aria-pressed="false">
+          <canvas data-icon="maths" width="18" height="18" aria-hidden="true"></canvas>Maths
+        </button>
+        <button class="activity" type="button" data-game="memory-game" aria-controls="memory-game" aria-pressed="false">
+          <canvas data-icon="memory" width="18" height="18" aria-hidden="true"></canvas>Memory
+        </button>
+        <button class="activity" type="button" data-game="focus-game" aria-controls="focus-game" aria-pressed="false">
+          <canvas data-icon="focus" width="18" height="18" aria-hidden="true"></canvas>Focus
+        </button>
+      </nav>
+      <button id="sound" class="pill-button" type="button" aria-pressed="false">
+        <canvas id="sound-icon" width="17" height="17" aria-hidden="true"></canvas><span>Sound off</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="maze-game" class="shell">
+    <header class="hero">
+      <canvas id="hero-art" class="art hero-art" aria-hidden="true"></canvas>
+      <h1>Find the <span id="hero-goal">snack!</span></h1>
+      <p id="hero-description">Help your animal friend find their favorite treat.</p>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" aria-label="Maze settings">
+        <section class="card settings" aria-labelledby="friends-heading">
+          <h2 id="friends-heading">Choose a friend</h2>
+          <div class="roster-tabs" role="group" aria-label="Character groups">
+            <button class="roster-tab" type="button" data-roster="animals" aria-controls="animal-friends" aria-pressed="true">Animals</button>
+            <button class="roster-tab" type="button" data-roster="rings" aria-controls="ring-friends" aria-pressed="false">Sonic &amp; Stitch</button>
+            <button class="roster-tab" type="button" data-roster="pups" aria-controls="pup-friends" aria-pressed="false">PAW Patrol</button>
+          </div>
+          <div id="animal-friends" class="friend-group animal-friends" role="group" aria-label="Animal friends" data-friend-group="animals"></div>
+          <div id="ring-friends" class="friend-group ring-friends" role="group" aria-label="Sonic and Stitch characters" data-friend-group="rings" hidden></div>
+          <div id="pup-friends" class="friend-group pup-friends" role="group" aria-label="PAW Patrol characters" data-friend-group="pups" hidden></div>
+        </section>
+        <section class="card settings level-settings" aria-labelledby="levels-heading">
+          <h2 id="levels-heading">Choose a level</h2>
+          <div class="levels" role="group" aria-label="Difficulty">
+            <button class="level" type="button" data-level="easy" aria-pressed="true">
+              <canvas data-icon="sprout" width="20" height="20" aria-hidden="true"></canvas>Easy
+            </button>
+            <button class="level" type="button" data-level="medium" aria-pressed="false">
+              <canvas data-icon="mountains" width="20" height="20" aria-hidden="true"></canvas>Medium
+            </button>
+            <button class="level" type="button" data-level="hard" aria-pressed="false">
+              <canvas data-icon="summit" width="20" height="20" aria-hidden="true"></canvas>Hard
+            </button>
+          </div>
+          <div class="maze-picker" role="group" aria-label="Maze number">
+            <span aria-hidden="true">Maze</span>
+            <div class="maze-buttons" id="maze-buttons"></div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="card game" aria-labelledby="game-title">
+        <header class="game-top">
+          <div class="snack-icon"><canvas id="snack-icon" width="38" height="38" aria-hidden="true"></canvas></div>
+          <div class="game-info">
+            <h2 id="game-title"></h2>
+            <p id="maze-count"></p>
+          </div>
+          <button id="restart" class="pill-button" type="button" aria-label="Restart" title="Restart">
+            <canvas data-icon="restart" width="17" height="17" aria-hidden="true"></canvas><span>Restart</span>
+          </button>
+        </header>
+
+        <div class="board-frame">
+          <canvas id="board" width="800" height="420" role="img" tabindex="-1" aria-describedby="instructions">
+            This game needs a browser that can display a canvas.
+          </canvas>
+          <section id="win" class="win" aria-labelledby="win-title" hidden>
+            <div class="win-card">
+              <div class="win-art" aria-hidden="true">
+                <canvas id="win-friend" width="50" height="50"></canvas>
+                <canvas data-icon="sparkles" width="31" height="31"></canvas>
+                <canvas id="win-snack" width="50" height="50"></canvas>
+              </div>
+              <h3 id="win-title">Snack found!</h3>
+              <p id="win-message"></p>
+              <button id="next" class="next" type="button">Next maze</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="controls">
+          <div class="instructions" id="instructions">
+            <canvas data-icon="hand" width="23" height="23" aria-hidden="true"></canvas>
+            <span>Use the arrows or swipe to move.</span>
+          </div>
+          <div class="move-buttons" role="group" aria-label="Move">
+            <button class="move" type="button" data-move="left" aria-label="Move left"><canvas data-icon="left" width="24" height="24" aria-hidden="true"></canvas></button>
+            <button class="move" type="button" data-move="up" aria-label="Move up"><canvas data-icon="up" width="24" height="24" aria-hidden="true"></canvas></button>
+            <button class="move" type="button" data-move="down" aria-label="Move down"><canvas data-icon="down" width="24" height="24" aria-hidden="true"></canvas></button>
+            <button class="move" type="button" data-move="right" aria-label="Move right"><canvas data-icon="right" width="24" height="24" aria-hidden="true"></canvas></button>
+          </div>
+        </div>
+        <div id="announcer" class="sr-only" role="status"></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="spelling-game" class="shell" hidden>
+    <header class="hero">
+      <canvas id="spell-hero-art" class="art hero-art" aria-hidden="true"></canvas>
+      <h1>Spell with <span>Sonic!</span></h1>
+      <p>Look at the picture and build the word.</p>
+    </header>
+
+    <div class="layout">
+      <aside class="card settings" aria-label="Spelling settings">
+        <h2 id="helpers-heading">Choose a helper</h2>
+        <div id="spell-helpers" class="friend-group spell-helpers" role="group" aria-labelledby="helpers-heading"></div>
+        <div class="spell-length-settings">
+          <h2 id="length-heading">Word length</h2>
+          <div class="spell-lengths" role="group" aria-labelledby="length-heading">
+            <button class="level" type="button" data-word-length="3" aria-pressed="true">3 letters</button>
+            <button class="level" type="button" data-word-length="4" aria-pressed="false">4 letters</button>
+          </div>
+        </div>
+      </aside>
+
+      <section class="card game" aria-labelledby="spelling-title">
+        <header class="game-top">
+          <div class="snack-icon"><canvas data-icon="letters" width="30" height="30" aria-hidden="true"></canvas></div>
+          <div class="game-info">
+            <h2 id="spelling-title">Picture spelling</h2>
+            <p id="word-count"></p>
+          </div>
+          <div class="ring-count">
+            <canvas data-icon="ring" width="24" height="24" aria-hidden="true"></canvas><span id="spell-rings">0 rings</span>
+          </div>
+        </header>
+
+        <div class="spelling-clue">
+          <div class="spell-guide">
+            <div class="guide-picture"><canvas id="spell-guide-art" width="73" height="73" aria-hidden="true"></canvas></div>
+            <span id="spell-guide-name"></span>
+          </div>
+          <div class="word-picture-frame"><canvas id="word-picture" width="130" height="130" role="img"></canvas></div>
+          <div class="clue-actions">
+            <button id="hear-word" class="pill-button" type="button">
+              <canvas data-icon="sound" width="17" height="17" aria-hidden="true"></canvas>Hear word
+            </button>
+            <button id="word-hint" class="pill-button" type="button" aria-pressed="false">
+              <canvas data-icon="sparkles" width="17" height="17" aria-hidden="true"></canvas><span>Show letters</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="word-building">
+          <div id="word-slots" class="word-slots" role="group" aria-label="Word letters"></div>
+          <div id="letter-tiles" class="letter-tiles" role="group" aria-label="Choose a letter"></div>
+          <div class="spelling-footer">
+            <p id="spelling-status" class="spelling-status" role="status">Tap the letters in order.</p>
+            <button id="spell-next" class="next" type="button" hidden>Next word</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <main id="maths-game" class="shell" hidden>
+    <header class="hero">
+      <h1>Maths with <span>rings!</span></h1>
+      <p>Count, add, and take away gold rings.</p>
+    </header>
+    <div class="layout">
+      <aside class="card settings" aria-labelledby="maths-modes-title">
+        <h2 id="maths-modes-title">Choose a challenge</h2>
+        <div class="practice-modes" role="group" aria-labelledby="maths-modes-title">
+          <button class="level practice-mode" type="button" data-maths-mode="count" aria-pressed="true">
+            <canvas data-icon="ring" width="21" height="21" aria-hidden="true"></canvas>Count rings
+          </button>
+          <button class="level practice-mode" type="button" data-maths-mode="operations" aria-pressed="false">
+            <canvas data-icon="maths" width="20" height="20" aria-hidden="true"></canvas>Add &amp; take away
+          </button>
+        </div>
+      </aside>
+      <section class="card game" aria-labelledby="maths-title">
+        <header class="game-top">
+          <div class="snack-icon"><canvas data-icon="tails" width="40" height="40" aria-hidden="true"></canvas></div>
+          <div class="game-info"><h2 id="maths-title">How many rings?</h2><p id="maths-round"></p></div>
+        </header>
+        <div class="practice-stage math-stage">
+          <div id="maths-rings" class="math-groups"></div>
+          <p id="maths-equation" class="math-equation" hidden></p>
+        </div>
+        <div class="practice-actions">
+          <div id="maths-answers" class="answer-grid" role="group" aria-label="Choose a number"></div>
+          <div class="practice-footer">
+            <p id="maths-status" class="practice-status" role="status"></p>
+            <button id="maths-next" class="next" type="button" hidden>Next round</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <main id="memory-game" class="shell" hidden>
+    <header class="hero">
+      <h1>Match the <span>pairs!</span></h1>
+      <p>Remember where each friend is hiding.</p>
+    </header>
+    <div class="layout">
+      <aside class="card settings" aria-labelledby="memory-modes-title">
+        <h2 id="memory-modes-title">How many pairs?</h2>
+        <div class="practice-modes" role="group" aria-labelledby="memory-modes-title">
+          <button class="level practice-mode" type="button" data-memory-pairs="3" aria-pressed="true">3 pairs</button>
+          <button class="level practice-mode" type="button" data-memory-pairs="6" aria-pressed="false">6 pairs</button>
+        </div>
+      </aside>
+      <section class="card game" aria-labelledby="memory-title">
+        <header class="game-top">
+          <div class="snack-icon"><canvas data-icon="sonic" width="40" height="40" aria-hidden="true"></canvas></div>
+          <div class="game-info"><h2 id="memory-title">Memory cards</h2><p id="memory-count"></p></div>
+          <button id="memory-shuffle" class="pill-button practice-reset" type="button">
+            <canvas data-icon="restart" width="17" height="17" aria-hidden="true"></canvas>Shuffle
+          </button>
+        </header>
+        <div class="practice-stage memory-stage">
+          <div id="memory-cards" class="memory-grid" role="group" aria-label="Memory cards"></div>
+        </div>
+        <div class="practice-actions">
+          <div class="practice-footer">
+            <p id="memory-status" class="practice-status" role="status"></p>
+            <button id="memory-next" class="next" type="button" hidden>Try 6 pairs</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <main id="focus-game" class="shell" hidden>
+    <header class="hero">
+      <h1>Look <span>closely!</span></h1>
+      <p>Spot the match or work out what comes next.</p>
+    </header>
+    <div class="layout">
+      <aside class="card settings" aria-labelledby="focus-modes-title">
+        <h2 id="focus-modes-title">Choose a challenge</h2>
+        <div class="practice-modes" role="group" aria-labelledby="focus-modes-title">
+          <button class="level practice-mode" type="button" data-focus-mode="find" aria-pressed="true">
+            <canvas data-icon="focus" width="20" height="20" aria-hidden="true"></canvas>Find a match
+          </button>
+          <button class="level practice-mode" type="button" data-focus-mode="patterns" aria-pressed="false">
+            <canvas data-icon="patterns" width="20" height="20" aria-hidden="true"></canvas>Patterns
+          </button>
+        </div>
+      </aside>
+      <section class="card game" aria-labelledby="focus-title">
+        <header class="game-top">
+          <div class="snack-icon"><canvas data-icon="amy" width="40" height="40" aria-hidden="true"></canvas></div>
+          <div class="game-info"><h2 id="focus-title">Find this picture</h2><p id="focus-round"></p></div>
+        </header>
+        <div id="focus-prompt" class="practice-stage focus-stage"></div>
+        <div class="practice-actions">
+          <div id="focus-answers" class="answer-grid picture-choices" role="group" aria-label="Choose a picture"></div>
+          <div class="practice-footer">
+            <p id="focus-status" class="practice-status" role="status"></p>
+            <button id="focus-next" class="next" type="button" hidden>Next round</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<script>
+"use strict";
+
+const rosterCopy = {
+  animals: { heading: "snack!", description: "Help your animal friend find their favorite treat.", found: "Snack found!" },
+  rings: { heading: "ring!", description: "Guide your hero to the gold ring.", found: "Ring found!" },
+  pups: { heading: "treat!", description: "Help your pup find a dog treat.", found: "Treat found!" }
+};
+const ringGoal = { group: "rings", snack: "gold ring", food: "ring" };
+const pupGoal = { group: "pups", snack: "dog treat", food: "biscuit" };
+
+// Keep existing characters in order because saved completions use their indexes.
+const friends = [
+  { name: "Monkey", snack: "banana", food: "banana", color: "#f9e3ae",
+    easy: [1, 6, 15, 2003, 2013, 2024], medium: [2, 13, 16, 2012, 2150, 2048], hard: [3, 87, 22, 2260, 2683, 2226] },
+  { name: "Mouse", snack: "cheese", food: "cheese", color: "#eae2f2",
+    easy: [9, 13, 2, 2004, 2016, 2058], medium: [27, 30, 32, 2028, 2153, 2156], hard: [62, 111, 30, 2513, 2842, 3574] },
+  { name: "Rabbit", snack: "carrot", food: "carrot", color: "#f7e1de",
+    easy: [11, 16, 5, 2018, 2036, 2061], medium: [38, 58, 69, 2161, 2247, 2209], hard: [82, 188, 49, 2740, 4389, 4237] },
+  { name: "Bear", snack: "honey", food: "honey", color: "#f1ddc4",
+    easy: [27, 19, 22, 2021, 2040, 2093], medium: [59, 62, 77, 2167, 2276, 2226], hard: [89, 190, 50, 3030, 4768, 4440] },
+  { ...ringGoal, name: "Sonic", color: "#dce9fd",
+    easy: [31, 18, 7, 2023, 2041, 2102], medium: [87, 82, 78, 2168, 2305, 2306], hard: [117, 235, 130, 3946, 4819, 5573] },
+  { ...ringGoal, name: "Knuckles", color: "#f9ded5",
+    easy: [34, 21, 35, 2063, 2046, 2103], medium: [94, 96, 148, 2193, 2416, 2329], hard: [128, 255, 180, 4234, 6141, 6424] },
+  { ...ringGoal, name: "Shadow", color: "#e8e3ef",
+    easy: [38, 33, 49, 2067, 2051, 2152], medium: [98, 135, 186, 2353, 2440, 2397], hard: [143, 258, 370, 4526, 7387, 6645] },
+  { ...ringGoal, name: "Tails", color: "#fae9ba",
+    easy: [106, 103, 143, 2076, 2056, 2156], medium: [101, 136, 274, 2427, 2529, 2470], hard: [319, 275, 721, 4635, 7761, 8828] },
+  { ...ringGoal, name: "Amy", color: "#f9e0ee",
+    easy: [109, 104, 149, 2089, 2094, 2161], medium: [107, 144, 281, 2467, 2670, 2735], hard: [327, 346, 722, 5911, 9041, 9644] },
+  { ...ringGoal, name: "Stitch", color: "#e0e6fa",
+    easy: [114, 108, 155, 2090, 2143, 2169], medium: [116, 204, 319, 2520, 2708, 2760], hard: [393, 398, 1061, 6742, 9218, 9652] },
+  { ...ringGoal, name: "Eggman", color: "#f9e4cd",
+    easy: [124, 115, 158, 2095, 2147, 2179], medium: [118, 215, 327, 2538, 2835, 3009], hard: [471, 416, 1225, 6760, 9758, 9931] },
+  { ...pupGoal, name: "Chase", color: "#dfebff",
+    easy: [126, 116, 163, 2099, 2149, 2183], medium: [126, 250, 328, 2551, 2883, 3061], hard: [496, 427, 1349, 7186, 9841, 12329] },
+  { ...pupGoal, name: "Rubble", color: "#faedbd",
+    easy: [127, 119, 165, 2107, 2151, 2215], medium: [128, 355, 350, 2643, 2926, 3192], hard: [573, 532, 1365, 7221, 10028, 12922] },
+  { ...pupGoal, name: "Marshall", color: "#f9dedd",
+    easy: [129, 121, 178, 2123, 2165, 2217], medium: [141, 384, 357, 2870, 2972, 3278], hard: [601, 609, 1376, 7634, 10508, 14249] },
+  { ...pupGoal, name: "Skye", color: "#f5dfea",
+    easy: [132, 125, 179, 2133, 2168, 2302], medium: [152, 401, 360, 2886, 3044, 3366], hard: [738, 613, 1617, 7683, 10984, 14684] },
+  { ...pupGoal, name: "Rocky", color: "#e4efd2",
+    easy: [137, 131, 190, 2163, 2186, 2329], medium: [163, 405, 363, 3012, 3157, 3484], hard: [749, 683, 1734, 8415, 12326, 14685] },
+  { ...pupGoal, name: "Zuma", color: "#fae5cd",
+    easy: [138, 148, 191, 2164, 2205, 2354], medium: [172, 413, 386, 3053, 3262, 3521], hard: [774, 857, 1933, 8505, 12491, 15712] }
+].map((friend) => ({ group: "animals", art: friend.name.toLowerCase(), ...friend }));
+
+const mazeSizes = { easy: [8, 5], medium: [10, 6], hard: [12, 7] };
+const firstNewMaze = 3;
+
+const directions = [
+  { name: "up", dx: 0, dy: -1, exit: 1, reverse: 4 },
+  { name: "right", dx: 1, dy: 0, exit: 2, reverse: 8 },
+  { name: "down", dx: 0, dy: 1, exit: 4, reverse: 1 },
+  { name: "left", dx: -1, dy: 0, exit: 8, reverse: 2 }
+];
+
+function makeMaze(columns, rows, seed) {
+  const random = (length) => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return Math.floor(seed / 4294967296 * length);
+  };
+
+  // Each cell stores its open directions as a bitmask.
+  const passages = Array(columns * rows).fill(0);
+  const active = [0];
+  while (active.length) {
+    const slot = random(10) < 7 ? active.length - 1 : random(active.length);
+    const cell = active[slot];
+    const column = cell % columns;
+    const row = Math.floor(cell / columns);
+    const neighbors = [];
+    for (const { dx, dy, exit, reverse } of directions) {
+      const x = column + dx;
+      const y = row + dy;
+      const next = y * columns + x;
+      if (x >= 0 && x < columns && y >= 0 && y < rows && next !== 0 && passages[next] === 0) {
+        neighbors.push({ next, exit, reverse });
+      }
+    }
+    if (!neighbors.length) {
+      active.splice(slot, 1);
+      continue;
+    }
+    const { next, exit, reverse } = neighbors[random(neighbors.length)];
+    passages[cell] |= exit;
+    passages[next] |= reverse;
+    active.push(next);
+  }
+  return passages;
+}
+
+function ellipse(ctx, x, y, rx, ry, fill, stroke, angle = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+
+function shape(ctx, path, fill, stroke) {
+  const drawing = new Path2D(path);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill(drawing);
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.stroke(drawing);
+  }
+}
+
+const ink = "#49362e";
+
+function eyes(ctx, x1, x2, y) {
+  for (const x of [x1, x2]) {
+    ellipse(ctx, x, y, 2.6, 3.3, ink);
+    ellipse(ctx, x + .8, y - 1.1, .7, .8, "#fff8e8");
+  }
+}
+
+function speedsterFace(ctx, eyeColor, muzzle, brow) {
+  shape(ctx, "M21 35C21 25 24 20 29 21C34 22 37 28 37 35C38 27 41 22 45 22C51 23 53 29 52 37L47 43L27 43Z", "#fff9f2", brow);
+  ellipse(ctx, 32.7, 33.6, 3.1, 5.6, eyeColor, null, -.19);
+  ellipse(ctx, 46.2, 33.5, 2.8, 5.3, eyeColor, null, -.06);
+  ellipse(ctx, 33.8, 31.5, .9, 1.28, "#fffaf0");
+  ellipse(ctx, 47.2, 31.4, .8, 1.2, "#fffaf0");
+  shape(ctx, "M20 43C22 37 29 37 34 39Q42 42 47 37C52 35 56 38 56 43C56 51 46 55 37 55C27 55 18 50 20 43Z", muzzle, brow);
+  ellipse(ctx, 44.5, 39.4, 4.5, 2.6, "#302c30", null, -.1);
+  ctx.lineWidth = 1.7;
+  shape(ctx, "M30 46Q34 50 40 47", null, brow);
+}
+
+const pupStyles = {
+  chase: { fur: "#b17a58", ears: "#684537", muzzle: "#f5d6aa", eyes: "#64422e", hat: "cap", gear: "#3878cc", badge: "#f4cc6e", upright: true },
+  rubble: { fur: "#dfad73", ears: "#966043", muzzle: "#fff2d8", eyes: "#644635", hat: "helmet", gear: "#f6c23d", badge: "#ffe69b", marking: "blaze" },
+  marshall: { fur: "#fff2e0", ears: "#e6dbd5", muzzle: "#fdf5e5", eyes: "#5088a6", hat: "helmet", gear: "#e04f52", badge: "#fff2bd", marking: "spots" },
+  skye: { fur: "#eabb8b", ears: "#bc815d", muzzle: "#f8dbaf", eyes: "#9a5778", hat: "goggles", gear: "#d86099", badge: "#e7bbef" },
+  rocky: { fur: "#a9a9b4", ears: "#6b687b", muzzle: "#f2e8db", eyes: "#5a586f", hat: "cap", gear: "#6da351", badge: "#dbe9a4", upright: true, marking: "blaze" },
+  zuma: { fur: "#b87647", ears: "#825038", muzzle: "#eab580", eyes: "#654333", hat: "helmet", gear: "#ef9846", badge: "#a7d2cd" }
+};
+
+function drawPupGear(ctx, { hat, gear, badge }) {
+  if (hat === "goggles") {
+    shape(ctx, "M12 22Q32 10 52 22L51 29Q32 21 13 29Z", gear, ink);
+    ellipse(ctx, 23, 21, 8, 6.6, badge, gear, -.13);
+    ellipse(ctx, 41, 21, 8, 6.6, badge, gear, .13);
+    shape(ctx, "M19 20L22 18M37 20L40 18", null, "#fff2ee");
+    return;
+  }
+  const crown = hat === "cap"
+    ? "M14 19L11 12Q32 1 53 12L50 20L43 25H20Z"
+    : "M13 21C14 12 21 5 32 5C43 5 50 12 51 21L46 25H18Z";
+  shape(ctx, crown, gear, ink);
+  shape(ctx, "M12 20Q32 17 52 20L54 24Q32 29 10 24Z", gear, ink);
+  shape(ctx, "M27 10Q32 7 37 10V14Q36 17 32 19Q28 17 27 14Z", badge, ink);
+  ellipse(ctx, 32, 13.1, 1.5, 1.45, gear);
+}
+
+function drawPup(ctx, style) {
+  const { fur, ears, muzzle, eyes: eyeColor, upright, marking } = style;
+  if (upright) {
+    shape(ctx, "M13 35Q7 18 12 7Q25 10 28 25L17 38ZM47 36L37 25Q42 10 52 7Q58 18 51 35Z", ears, ink);
+    shape(ctx, "M14 13Q20 16 22 24L16 28ZM49 14Q44 18 43 25L49 28Z", "#e5a58e");
+  } else {
+    shape(ctx, "M17 21Q7 20 5 32Q3 42 8 52Q13 58 19 49L23 30ZM47 21Q57 20 59 32Q61 42 56 52Q51 58 45 49L41 30Z", ears, ink);
+  }
+  shape(ctx, "M32 15C45 15 51 25 52 36C56 45 48 56 32 57C16 56 8 45 12 36C13 25 19 15 32 15Z", fur, ink);
+  if (marking === "blaze") {
+    shape(ctx, "M29 20Q31 18 35 20L37 29L34 37H28L25 34Z", muzzle);
+  }
+  if (marking === "spots") {
+    ellipse(ctx, 19, 34, 6.5, 7, "#61576a", null, -.35);
+    ellipse(ctx, 53, 42, 2.9, 4.2, "#655568", null, -.26);
+    ellipse(ctx, 10, 43, 2.5, 3.1, "#655568", null, .4);
+  }
+  shape(ctx, "M15 43Q20 36 28 39Q32 42 36 39Q44 36 49 43Q51 52 41 54Q32 58 23 54Q13 52 15 43Z", muzzle);
+  for (const x of [22, 42]) {
+    ellipse(ctx, x, 34.5, 5.3, 6.5, "#fff8e9");
+    ellipse(ctx, x + .8, 35.1, 3.1, 4.4, eyeColor);
+    ellipse(ctx, x + 1.5, 33.4, 1, 1.2, "#fffdf5");
+  }
+  ellipse(ctx, 32, 43, 4.6, 3.05, ink);
+  shape(ctx, "M32 45V47Q35.2 51 39 47M32 47Q28.8 51 25 47", null, ink);
+  drawPupGear(ctx, style);
+}
+
+const drawings = {
+  monkey(ctx) {
+    const fur = "#a45c38";
+    const face = "#ffd49c";
+    ellipse(ctx, 11.5, 34, 7.9, 9.2, fur, ink, -.2);
+    ellipse(ctx, 52.5, 34, 7.9, 9.2, fur, ink, .2);
+    ellipse(ctx, 11.8, 34, 3.6, 5.4, "#ec9f78");
+    ellipse(ctx, 52.2, 34, 3.6, 5.4, "#ec9f78");
+    shape(ctx, "M12 34C12 20 19 14 27 13Q26 8 30 6Q31 12 35 12Q39 9 43 11L41 16C49 20 52 28 52 36C52 50 43 56 32 56S12 50 12 34Z", fur, ink);
+    shape(ctx, "M32 29C26 19 17 23 17 32C17 38 22 38 21 40C16 48 25 52 32 52C40 52 48 48 43 40C42 38 47 38 47 32C47 23 38 19 32 29Z", face);
+    eyes(ctx, 24.7, 39.3, 32.9);
+    ellipse(ctx, 22.3, 40.4, 3.4, 2.1, "#ef9b80");
+    ellipse(ctx, 41.7, 40.4, 3.4, 2.1, "#ef9b80");
+    ellipse(ctx, 32, 39.2, 2.4, 1.25, "#945834");
+    shape(ctx, "M28 43Q32 47 36 43", null, ink);
+  },
+  mouse(ctx) {
+    const fur = "#b7a7c6";
+    ellipse(ctx, 16, 19, 11, 12, fur, ink, -.47);
+    ellipse(ctx, 48, 19, 11, 12, fur, ink, .47);
+    ellipse(ctx, 16, 19, 6.5, 7.6, "#eab1bd", null, -.47);
+    ellipse(ctx, 48, 19, 6.5, 7.6, "#eab1bd", null, .47);
+    shape(ctx, "M32 16C44 16 51 28 51 38C51 48 40 55 32 57C24 55 13 48 13 38C13 28 20 16 32 16Z", fur, ink);
+    ellipse(ctx, 32, 44, 12.5, 10, "#eadce9");
+    eyes(ctx, 24.5, 39.5, 34);
+    ellipse(ctx, 32, 43, 3.6, 2.6, "#925568");
+    shape(ctx, "M32 45V48M29.5 49Q32 51 34.5 49M19 43L8 40M19 47L9 49M45 43L56 40M45 47L55 49", null, ink);
+  },
+  rabbit(ctx) {
+    const fur = "#fff1e2";
+    ellipse(ctx, 23, 18, 7.5, 15, fur, ink, -.24);
+    ellipse(ctx, 41, 18, 7.5, 15, fur, ink, .24);
+    ellipse(ctx, 23, 17, 3.4, 10, "#efaab2", null, -.24);
+    ellipse(ctx, 41, 17, 3.4, 10, "#efaab2", null, .24);
+    ellipse(ctx, 32, 41, 20, 17, fur, ink);
+    eyes(ctx, 24.3, 39.7, 38.5);
+    ellipse(ctx, 20.8, 46.6, 3.5, 2.2, "#f4babc");
+    ellipse(ctx, 43.2, 46.6, 3.5, 2.2, "#f4babc");
+    shape(ctx, "M28.7 45Q32 42 35.3 45Q34.8 47 32 48Q29.2 47 28.7 45Z", "#b96d79");
+    shape(ctx, "M32 48V50M28 51Q31 53 32 50Q33 53 36 51", null, ink);
+  },
+  bear(ctx) {
+    const fur = "#b67c49";
+    ellipse(ctx, 15, 17, 8.7, 9.1, fur, ink, -.18);
+    ellipse(ctx, 49, 17, 8.7, 9.1, fur, ink, .18);
+    ellipse(ctx, 15, 17, 4.5, 5, "#e7ad79");
+    ellipse(ctx, 49, 17, 4.5, 5, "#e7ad79");
+    ellipse(ctx, 32, 35, 21, 20, fur, ink);
+    ellipse(ctx, 32, 44, 11, 8, "#f6d5a2");
+    eyes(ctx, 23.6, 40.4, 32.5);
+    ellipse(ctx, 32, 41, 4.1, 2.8, ink);
+    shape(ctx, "M32 43V46M28 47Q31 49 32 46Q33 49 36 47", null, ink);
+  },
+  sonic(ctx) {
+    const outline = "#263d70";
+    shape(ctx, "M16 23Q12 16 15 9L26 15Q35 10 46 14L54 7L57 19C62 26 59 37 55 44C48 55 38 59 27 55L8 57L15 47L5 46L13 36L4 34Q7 27 16 23Z", "#3679dd", outline);
+    shape(ctx, "M6 34Q17 27 26 30Q21 34 20 42L9 47L15 37ZM9 56L16 47L27 49L28 54Z", "#2862b4");
+    shape(ctx, "M17 21L17 13L24 17ZM49 18L54 12L54 20Z", "#f3b99a");
+    shape(ctx, "M22 19Q34 13 44 17", null, "#81afea");
+    speedsterFace(ctx, "#367947", "#ffd6ac", outline);
+  },
+  knuckles(ctx) {
+    const outline = "#6d2f38";
+    shape(ctx, "M8 31C8 17 18 8 32 8C46 8 56 16 58 28C60 39 57 51 61 55Q54 57 49 51L50 58Q42 59 39 53Q33 58 27 54L24 59Q16 58 15 51Q11 58 5 56C9 49 6 40 8 31Z", "#db5054", outline);
+    shape(ctx, "M13 30C12 37 16 46 14 51M22 39Q20 48 24 55M52 33Q54 46 51 51", null, "#9a4249");
+    shape(ctx, "M20 18Q30 11 43 15", null, "#f18480");
+    ctx.translate(-2, 1);
+    speedsterFace(ctx, "#665187", "#ffcfaa", outline);
+    shape(ctx, "M23 26Q28 22 33 28M43 28L50 23", null, "#8c3e48");
+  },
+  shadow(ctx) {
+    const outline = "#302b3b";
+    shape(ctx, "M14 28Q8 25 4 15L19 19L17 8L28 14Q37 10 44 14L54 6L56 18L61 14Q61 24 56 29C61 35 59 42 55 46L60 53L48 52Q37 60 25 55L14 58L17 48L5 48L14 39L4 37Z", "#4b4659", outline);
+    shape(ctx, "M8 22L19 23L21 27L14 27ZM18 10L26 16L23 20L19 17ZM37 13Q31 16 27 23L34 25Q36 19 43 15ZM49 17L54 11L54 18ZM15 39L20 41L14 46L8 47Z", "#e36764");
+    speedsterFace(ctx, "#a8414e", "#f5c8a5", outline);
+    shape(ctx, "M22 28Q26 22 32 27L37 32Q29 28 22 28ZM41 30Q46 23 52 25L52 28Z", "#4b4659");
+  },
+  tails(ctx) {
+    const outline = "#865531";
+    shape(ctx, "M14 26Q6 16 8 5Q20 6 28 18L31 11Q35 12 37 16Q39 12 44 12L43 17Q50 6 58 6Q61 17 54 28Q60 35 55 42Q54 52 45 55Q25 61 13 50L8 45Q13 44 11 40L6 37Q12 35 14 26Z", "#f0a446", outline);
+    shape(ctx, "M14 11Q21 15 24 21L17 24Q13 17 14 11ZM55 12Q49 14 44 21L51 24Q55 18 55 12Z", "#fff0cf");
+    shape(ctx, "M12 37Q16 36 22 40L24 43L18 51Q10 49 8 44L14 43L8 39Z", "#fff1d9");
+    speedsterFace(ctx, "#3c87a8", "#fff0d5", outline);
+  },
+  amy(ctx) {
+    const outline = "#854463";
+    shape(ctx, "M11 29Q9 19 18 12L19 6L28 10Q36 7 44 12L52 7L55 19Q61 25 58 37L59 48L52 47L53 55L45 53Q34 60 22 55L13 58L13 51L6 53L9 41Q6 35 11 29Z", "#e971a0", outline);
+    shape(ctx, "M18 15L20 10L25 13ZM46 15L51 11L52 19Z", "#ffceb9");
+    shape(ctx, "M11 28C19 13 43 8 56 25L54 29C45 17 23 17 13 32Z", "#cc414f", outline);
+    speedsterFace(ctx, "#3d8c5e", "#ffe0bc", outline);
+    shape(ctx, "M17 32Q22 21 31 19Q33 23 31 29Q36 23 41 22Q39 29 34 31Q28 32 26 35L27 30Q21 33 17 32Z", "#f486b3", outline);
+    ellipse(ctx, 25, 43.2, 2.5, 1.4, "#ee9f9d");
+    ellipse(ctx, 51, 42.5, 2.5, 1.4, "#ee9f9d");
+  },
+  stitch(ctx) {
+    const outline = "#383960";
+    shape(ctx, "M17 43Q4 36 3 21Q3 14 6 10Q15 16 22 22L24 34ZM47 43L40 34L42 22Q49 16 58 10Q62 15 61 23Q59 37 47 43Z", "#6276c0", outline);
+    shape(ctx, "M8 17Q16 22 20 29L17 35Q8 31 8 17ZM56 17Q48 22 44 29L47 35Q56 31 56 17Z", "#cb9acf");
+    shape(ctx, "M13 35Q13 24 27 19L25 14Q29 13 32 18L36 13Q39 15 37 20Q51 24 51 35Q55 43 49 50Q44 57 32 57Q20 57 15 50Q9 43 13 35Z", "#7da7df", outline);
+    ellipse(ctx, 21, 36, 7.3, 8.9, "#b0c8ef", null, -.43);
+    ellipse(ctx, 43, 36, 7.3, 8.9, "#b0c8ef", null, .43);
+    ellipse(ctx, 21, 36, 4.8, 6.5, outline, null, -.4);
+    ellipse(ctx, 43, 36, 4.8, 6.5, outline, null, .4);
+    ellipse(ctx, 22.5, 33.7, 1.4, 1.5, "#fff5ee");
+    ellipse(ctx, 41.5, 33.7, 1.4, 1.5, "#fff5ee");
+    ellipse(ctx, 32, 40, 7, 4.9, "#4d589a", outline);
+    shape(ctx, "M22 46Q32 55 42 46", null, outline);
+  },
+  eggman(ctx) {
+    const outline = "#663a3b";
+    shape(ctx, "M9 54Q10 45 23 42H43Q55 45 56 54L48 59H17Z", "#d74a55", outline);
+    shape(ctx, "M16 51L22 48L25 57H18ZM48 51L42 48L39 57H46Z", "#f4d375");
+    ellipse(ctx, 32, 29, 16, 20, "#f7c69d", outline);
+    shape(ctx, "M20 16Q28 10 37 13", null, "#ffe1ba");
+    shape(ctx, "M17 25H47", null, outline);
+    ellipse(ctx, 24, 26, 6.5, 5.2, "#6aaad2", outline);
+    ellipse(ctx, 40, 26, 6.5, 5.2, "#6aaad2", outline);
+    shape(ctx, "M21 26L24 23M37 26L40 23", null, "#d8f5fb");
+    shape(ctx, "M31 33Q24 30 16 35Q9 38 4 35Q6 44 18 45L11 48Q23 51 32 44Q39 51 52 48L46 45Q57 44 60 35Q55 38 48 35Q40 30 33 33Z", "#c87946", outline);
+    ellipse(ctx, 32, 33, 5.3, 4.4, "#e49a85", outline);
+    shape(ctx, "M26 45Q32 49 38 45", null, outline);
+  },
+  ...Object.fromEntries(Object.entries(pupStyles).map(([name, style]) => [name, (ctx) => drawPup(ctx, style)])),
+  banana(ctx) {
+    shape(ctx, "M7 35C22 48 43 39 46 19L47 10L53 7L56 11L53 16C57 36 45 53 30 55C18 57 9 52 5 45L7 35Z", "#f5c947", "#6c492c");
+    shape(ctx, "M7 35C22 45 39 35 46 19C44 43 22 49 7 40Z", "#fff08b");
+    shape(ctx, "M12 47C25 53 43 43 48 30", null, "#c4882c");
+    shape(ctx, "M47 10L53 7L56 11L53 16L47 15Z", "#87a454", "#6c492c");
+    ellipse(ctx, 7.7, 44.1, 2.3, 3.4, "#815232", null, -.35);
+  },
+  cheese(ctx) {
+    shape(ctx, "M7 31L42 13Q54 18 57 30V48Q35 55 7 50Z", "#f1b949", "#78502c");
+    shape(ctx, "M7 31L42 13Q54 18 57 30Q35 36 7 33Z", "#ffdd71", "#78502c");
+    ellipse(ctx, 42, 24.5, 5, 2.9, "#e6a644");
+    ellipse(ctx, 24, 28.8, 3.7, 2, "#e6a644");
+    ellipse(ctx, 22, 43.5, 4.5, 4, "#d69437");
+    ellipse(ctx, 40, 44.5, 3, 2.6, "#d69437");
+    ellipse(ctx, 50, 36.6, 2.7, 2.4, "#d69437");
+  },
+  carrot(ctx) {
+    shape(ctx, "M39 23C37 15 38 9 42 6C46 9 45 16 44 20C49 12 54 10 58 12C60 17 54 21 48 24C55 22 59 24 59 28C54 31 47 30 42 28Z", "#83a454", "#45603b");
+    shape(ctx, "M29 24C35 17 48 23 49 32C51 41 21 54 10 57C5 58 6 52 9 48C16 38 23 29 29 24Z", "#f4a051", "#864f35");
+    shape(ctx, "M21 34L29 37M15 42L20 44M37 39L43 41", null, "#b66b3c");
+    shape(ctx, "M31 26Q36 23 40 26", null, "#ffd098");
+  },
+  honey(ctx) {
+    shape(ctx, "M17 24Q12 28 12 37V49Q12 55 19 55H45Q52 55 52 49V37Q52 28 47 24Z", "#f2b748", "#74492f");
+    shape(ctx, "M13 38C23 34 40 34 51 38V46C41 51 23 51 13 46Z", "#ffe6a1");
+    shape(ctx, "M32 37Q38 44 32 47Q26 44 32 37Z", "#cf8427");
+    shape(ctx, "M15 13Q32 8 49 13L52 24Q47 28 43 24Q38 28 32 24Q26 28 21 24Q17 28 12 24Z", "#d88761", "#74492f");
+    shape(ctx, "M17 16Q32 20 47 16M16 23L12 28M48 23L52 28", null, "#74492f");
+  },
+  ring(ctx) {
+    ctx.translate(32, 32);
+    ctx.rotate(.25);
+    ctx.lineWidth = 12;
+    ellipse(ctx, 1.5, 1.5, 17, 21, "transparent", "#9a6128");
+    ctx.lineWidth = 9;
+    ellipse(ctx, 0, 0, 17, 21, "transparent", "#edaa35");
+    ctx.lineWidth = 3.4;
+    shape(ctx, "M-16 5C-19 -7 -12 -20 -2 -21Q4 -22 9 -18", null, "#fff198");
+    ctx.lineWidth = 2.6;
+    shape(ctx, "M16 -2C16 8 13 14 8 17", null, "#ffd46a");
+    star(ctx, 17, -15, 6.2, "#fff4a1");
+  },
+  biscuit(ctx) {
+    ctx.translate(32, 32);
+    ctx.rotate(-.48);
+    shape(ctx, "M-15 -7C-28 -19 -35 -4 -27 0C-35 5 -27 19 -15 7H15C28 19 35 5 27 0C35 -4 28 -19 15 -7Z", "#e6ad62", "#815336");
+    shape(ctx, "M-28 -4Q-24 -10 -17 -5H17Q24 -10 28 -4", null, "#ffe1a2");
+    ellipse(ctx, -8, 1.8, 1.35, 1.35, "#ae7449");
+    ellipse(ctx, 0, -1.2, 1.55, 1.55, "#ae7449");
+    ellipse(ctx, 8, 1.8, 1.35, 1.35, "#ae7449");
+  },
+  cat(ctx) {
+    shape(ctx, "M13 29L10 10Q10 7 14 9L25 18Q32 16 39 18L50 9Q54 7 54 10L51 29C58 44 48 55 32 55S6 44 13 29Z", "#eead65", ink);
+    shape(ctx, "M15 14L22 21L16 25ZM49 14L42 21L48 25Z", "#ef9e97");
+    shape(ctx, "M26 20L28 25M32 19V25M38 20L36 25", null, "#b7754d");
+    ellipse(ctx, 32, 45, 11, 7.4, "#ffdeab");
+    eyes(ctx, 23, 41, 34.5);
+    ellipse(ctx, 32, 41, 3.2, 2, "#b35a66");
+    shape(ctx, "M32 43V46M27 47Q30 49 32 46Q34 49 37 47M17 42L7 39M17 46L7 48M47 42L57 39M47 46L57 48", null, ink);
+  },
+  toy(ctx) {
+    shape(ctx, "M6 39Q8 35 16 35L23 24Q25 20 30 20H40Q44 20 47 24L51 34Q58 35 58 40V47H6Z", "#e56665", ink);
+    shape(ctx, "M21 34L27 25Q28 24 31 24H35V34ZM39 24H41Q43 25 44 27L47 34H39Z", "#a7d7e0", ink);
+    ellipse(ctx, 18, 47, 6.5, 6.5, "#645365", ink);
+    ellipse(ctx, 47, 47, 6.5, 6.5, "#645365", ink);
+    ellipse(ctx, 18, 47, 2.4, 2.4, "#f2e4d4");
+    ellipse(ctx, 47, 47, 2.4, 2.4, "#f2e4d4");
+    star(ctx, 12, 19, 5, "#d69c35");
+    star(ctx, 50, 14, 6, "#d69c35");
+    star(ctx, 55, 20, 3, "#898bc3");
+  },
+  bat(ctx) {
+    shape(ctx, "M27 38Q19 22 4 19Q5 32 13 44Q16 39 22 44Q22 40 27 45ZM37 38Q45 22 60 19Q59 32 51 44Q48 39 42 44Q42 40 37 45Z", "#8575a7", "#514266");
+    shape(ctx, "M8 24Q16 28 19 36M56 24Q48 28 45 36", null, "#ab9bc8");
+    shape(ctx, "M22 35L21 18Q22 15 25 19L30 24H34L39 19Q42 15 43 18L42 35Q46 44 39 49Q32 54 25 49Q18 44 22 35Z", "#ab8ec3", "#514266");
+    shape(ctx, "M24 21L24 30L28 26ZM40 21L40 30L36 26Z", "#eeadbd");
+    eyes(ctx, 27, 37, 36);
+    shape(ctx, "M28 42Q32 46 36 42M30 44L30 47M34 44L34 47", null, "#514266");
+  },
+  dog(ctx) {
+    shape(ctx, "M16 20Q6 20 5 37Q3 52 12 53Q20 48 22 33ZM48 20Q58 20 59 37Q61 52 52 53Q44 48 42 33Z", "#a7714c", ink);
+    ellipse(ctx, 32, 34, 19, 21, "#f8e4bc", ink);
+    ellipse(ctx, 40, 33, 8, 10, "#b78253", null, .28);
+    ellipse(ctx, 32, 44, 11, 8, "#fff1d3");
+    eyes(ctx, 24, 40, 33);
+    ellipse(ctx, 32, 42, 4, 3, ink);
+    shape(ctx, "M32 44V47M27 48Q29 50 32 47Q35 50 37 48", null, ink);
+  },
+  sun(ctx) {
+    ctx.lineWidth = 3.2;
+    shape(ctx, "M32 5V12M32 52V59M5 32H12M52 32H59M13 13L18 18M46 46L51 51M13 51L18 46M46 18L51 13", null, "#e6a336");
+    ellipse(ctx, 32, 32, 16, 16, "#ffd65e", "#c58435");
+    eyes(ctx, 26, 38, 30.4);
+    shape(ctx, "M28 37Q32 41 36 37", null, ink);
+  },
+  hat(ctx) {
+    ellipse(ctx, 32, 42, 26, 10, "#e1a659", "#875a37", -.13);
+    shape(ctx, "M15 39L20 19Q21 14 28 14L39 13Q44 13 45 17L50 38C43 45 25 47 15 39Z", "#f2c475", "#875a37");
+    shape(ctx, "M17 33Q32 39 48 31L50 37Q32 48 15 39Z", "#799879", "#516b56");
+    shape(ctx, "M24 20Q31 17 39 17", null, "#ffdd9d");
+  },
+  cup(ctx) {
+    shape(ctx, "M46 24C58 18 61 37 45 42L44 37C54 32 52 26 46 29Z", "#799dc7", "#475d80");
+    shape(ctx, "M12 20H48L45 45Q44 52 30 52Q16 52 15 45Z", "#9bbbd9", "#475d80");
+    ellipse(ctx, 30, 20, 18, 5, "#d9e7eb", "#475d80");
+    star(ctx, 30, 35, 6, "#fff4d6");
+  },
+  bus(ctx) {
+    shape(ctx, "M6 25Q6 18 13 18H45Q52 18 55 29L58 39V47H6Z", "#f1bc50", "#765437");
+    shape(ctx, "M12 23H21V33H12ZM25 23H34V33H25ZM38 23H46L50 33H38Z", "#b8dbe2", "#765437");
+    shape(ctx, "M7 38H55", null, "#bd8141");
+    for (const x of [17, 47]) {
+      ellipse(ctx, x, 46, 6.2, 6.2, "#524959", ink);
+      ellipse(ctx, x, 46, 2.2, 2.2, "#eedecc");
+    }
+  },
+  fish(ctx) {
+    shape(ctx, "M17 31L5 20Q3 31 6 45L18 36Z", "#ef9e70", "#4a6874");
+    shape(ctx, "M25 21Q28 13 38 16L42 22ZM29 43Q35 50 43 47L45 41Z", "#ef9e70", "#4a6874");
+    shape(ctx, "M15 33Q25 16 43 21Q54 24 58 33Q54 43 43 46Q25 50 15 33Z", "#81c7c8", "#4a6874");
+    shape(ctx, "M27 29Q21 32 25 38L33 36Z", "#aacbdc", "#4a6874");
+    ellipse(ctx, 46, 31, 3.1, 3.6, "#354b63");
+    shape(ctx, "M54 37Q50 40 47 38", null, "#4a6874");
+  },
+  duck(ctx) {
+    shape(ctx, "M39 32Q48 38 57 30Q60 44 50 51Q36 58 18 50Q11 47 12 38C3 33 6 14 21 12C36 10 43 22 39 32Z", "#f7cb58", "#956039");
+    shape(ctx, "M10 27L3 31Q3 37 15 36L19 31Z", "#ed9250", "#956039");
+    shape(ctx, "M31 40Q38 35 48 40Q41 50 32 46", "#ffe18a", "#bb8147");
+    ellipse(ctx, 19, 23, 2.8, 3.4, ink);
+    shape(ctx, "M12 56H23M38 57H54", null, "#7fb8c2");
+  },
+  frog(ctx) {
+    ellipse(ctx, 19, 22, 10.5, 11.5, "#8dc47a", "#4b754e");
+    ellipse(ctx, 45, 22, 10.5, 11.5, "#8dc47a", "#4b754e");
+    ellipse(ctx, 32, 37, 24, 16, "#8dc47a", "#4b754e");
+    ellipse(ctx, 19, 22, 5.9, 6.4, "#fff3d8");
+    ellipse(ctx, 45, 22, 5.9, 6.4, "#fff3d8");
+    eyes(ctx, 19, 45, 22.4);
+    shape(ctx, "M21 39Q32 48 43 39", null, "#4b754e");
+    ellipse(ctx, 17, 39, 3.2, 1.9, "#e9a593");
+    ellipse(ctx, 47, 39, 3.2, 1.9, "#e9a593");
+  },
+  star(ctx) {
+    shape(ctx, "M32 6L40 23L59 26L45 39L48 57L32 48L16 57L19 39L5 26L24 23Z", "#ffd568", "#b87b35");
+    shape(ctx, "M32 13L26 27L13 29", null, "#fff0a3");
+    eyes(ctx, 26.6, 37.4, 34);
+    shape(ctx, "M29 40Q32 43 35 40", null, ink);
+  },
+  ball(ctx) {
+    ellipse(ctx, 32, 32, 23, 23, "#f1ad59", "#79573c");
+    shape(ctx, "M13 20Q22 10 35 9Q28 23 31 37Q20 30 9 32Q9 25 13 20Z", "#f3e6a1", "#79573c");
+    shape(ctx, "M50 18Q55 25 55 32Q53 46 43 52Q41 44 31 37Q40 26 50 18Z", "#97c195", "#79573c");
+    ellipse(ctx, 31.5, 36.4, 3.3, 3.3, "#fcf2cf", "#79573c");
+  },
+  cake(ctx) {
+    shape(ctx, "M10 28H54V50Q52 55 32 55Q12 55 10 50Z", "#e7ad74", "#874e53");
+    shape(ctx, "M11 40Q31 46 53 40M11 46Q31 52 53 46", null, "#ffe4b9");
+    shape(ctx, "M10 28C10 17 54 17 54 28V35Q50 40 46 35Q42 42 36 36Q31 43 26 37Q18 40 16 35Q13 38 10 34Z", "#f0a3a9", "#874e53");
+    shape(ctx, "M30 24V14H34V24Z", "#e3a3c5", "#874e53");
+    shape(ctx, "M32 6Q38 12 32 13Q27 12 32 6Z", "#f5c051");
+  },
+  boat(ctx) {
+    shape(ctx, "M31 9V46M29 12L12 38H29ZM34 16L51 38H34Z", "#f9d580", "#6a5d63");
+    shape(ctx, "M7 42H57L50 51Q46 55 31 55Q15 55 11 51Z", "#dd8273", "#6a5d63");
+    shape(ctx, "M8 57Q15 54 21 57Q27 60 34 57Q41 54 47 57Q53 60 58 56", null, "#72afc0");
+  },
+  kite(ctx) {
+    shape(ctx, "M36 39Q40 45 36 50Q31 56 19 55", null, "#677894");
+    shape(ctx, "M32 50L27 46L28 53ZM25 54L20 51L20 58Z", "#e590a6", "#8e6579");
+    shape(ctx, "M32 6L53 22L36 43L12 25Z", "#ecac79", "#796078");
+    shape(ctx, "M32 6L53 22L34 25Z", "#91b5d9", "#796078");
+    shape(ctx, "M12 25L34 25L36 43Z", "#e78fab", "#796078");
+    shape(ctx, "M32 6L36 43M12 25L53 22", null, "#796078");
+  }
+};
+
+function drawPiece(ctx, name, x, y, size) {
+  ctx.save();
+  ctx.translate(x - size / 2, y - size / 2);
+  ctx.scale(size / 64, size / 64);
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  drawings[name](ctx);
+  ctx.restore();
+}
+
+function star(ctx, x, y, size, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  shape(ctx, "M0 -1Q.16 -.16 1 0Q.16 .16 0 1Q-.16 .16 -1 0Q-.16 -.16 0 -1Z", color);
+  ctx.restore();
+}
+
+function drawIcon(ctx, name, color) {
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 1.9;
+  switch (name) {
+    case "compass":
+      ellipse(ctx, 12, 12, 8.8, 8.8, "#ffeb9f", color);
+      shape(ctx, "M16.4 7.5L14.2 14.1L7.6 16.5L9.9 9.9Z", color);
+      ellipse(ctx, 12, 12, 1.05, 1.05, "#ffeb9f");
+      break;
+    case "maze":
+      shape(ctx, "M3.5 9V3.5H20.5V20.5H3.5V14H9V9H15V15H11V20.5M9 9V3.5M20.5 15H15", null, color);
+      break;
+    case "letters":
+      shape(ctx, "M3.4 18L8.8 5L14.2 18M5.1 14H12.5M21 18V11.5C21 9 17.6 9 16.9 11M21 13.7C15.8 12 15.3 18.2 18.6 18.2Q20 18.2 21 17", null, color);
+      break;
+    case "maths":
+      shape(ctx, "M4 8H12M8 4V12M13 16H21M13 20H21", null, color);
+      break;
+    case "memory":
+      shape(ctx, "M6 5H16Q18 5 18 7V17Q18 19 16 19H6Q4 19 4 17V7Q4 5 6 5ZM18 8Q21 8 21 10V19Q21 22 18 22H9Q7 22 7 19", null, color);
+      ellipse(ctx, 11, 12, 2.3, 2.3, color);
+      break;
+    case "focus":
+      ellipse(ctx, 10, 10, 6.5, 6.5, "transparent", color);
+      shape(ctx, "M15 15L21 21", null, color);
+      break;
+    case "patterns":
+      ellipse(ctx, 5, 12, 2.4, 2.4, "transparent", color);
+      shape(ctx, "M10 14.4L12.5 9.6L15 14.4Z", null, color);
+      ellipse(ctx, 20, 12, 2.4, 2.4, "transparent", color);
+      break;
+    case "sprout":
+      shape(ctx, "M12 20V13C11 7 7 6 3.5 6.3C3.9 11 7 14 12 13M12 13C12.1 7.7 15.4 4 20 4C20.4 9 17 12.7 12 13", null, color);
+      break;
+    case "mountains":
+      shape(ctx, "M2.5 19L9 7L13 14L16.2 9L22 19ZM7 11L9 13L11 11", null, color);
+      break;
+    case "summit":
+      shape(ctx, "M2.5 20L12 9L21.5 20ZM12 9V3.5H19L16.8 6L19 8H12", null, color);
+      break;
+    case "check":
+      shape(ctx, "M6 12L10.1 16.2L18 8.4", null, color);
+      break;
+    case "restart":
+      shape(ctx, "M4.2 10A8 8 0 1 1 5.6 17.8M4 4.6V10.5H9.9", null, color);
+      break;
+    case "sound":
+    case "muted":
+      shape(ctx, "M3.3 9H7.1L11.7 5.1V18.9L7.1 15H3.3Z", null, color);
+      shape(ctx, name === "sound" ? "M15 9Q18 12 15 15M18 6.5Q23 12 18 17.5" : "M16 9L21 14M21 9L16 14", null, color);
+      break;
+    case "hand":
+      ctx.lineWidth = 1.55;
+      shape(ctx, "M9 13V5.8C9 3.4 12 3.4 12 5.8V11L14 10.5Q15 10.4 15.5 11.1L17.5 11.1Q18.5 11.2 19 12.2Q21 12.1 21 14V16C21 18 19.8 19.5 19 21H11C9.5 18 7 16.5 6 14.3Q5.4 12.3 7.1 12.4Z", null, color);
+      shape(ctx, "M5.3 5.5L3.3 4M5.4 8.3H2.6M15.6 5.5L17.6 4", null, color);
+      break;
+    case "sparkles":
+      star(ctx, 12, 10, 7, "#d69536");
+      star(ctx, 19, 17, 4, "#7b9b60");
+      star(ctx, 5, 18, 3, "#d69536");
+      break;
+    default: {
+      const angle = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[name];
+      ctx.translate(12, 12);
+      ctx.rotate(angle);
+      ctx.lineWidth = 2.3;
+      shape(ctx, "M0 7V-7M-5.5 -1.5L0 -7L5.5 -1.5", null, color);
+    }
+  }
+}
+
+function canvasContext(canvas, width, height) {
+  const scale = Math.min(window.devicePixelRatio || 1, 3);
+  const deviceWidth = Math.max(1, Math.round(width * scale));
+  const deviceHeight = Math.max(1, Math.round(height * scale));
+  if (canvas.width !== deviceWidth || canvas.height !== deviceHeight) {
+    canvas.width = deviceWidth;
+    canvas.height = deviceHeight;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(deviceWidth / width, 0, 0, deviceHeight / height, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  return ctx;
+}
+
+function paintBadge(canvas, name) {
+  // Keep the layout dimensions independent from the backing pixel density.
+  if (!canvas.dataset.size) {
+    canvas.dataset.size = canvas.getAttribute("width");
+    canvas.classList.add("responsive-badge");
+    canvas.style.setProperty("--badge-size", canvas.dataset.size + "px");
+  }
+  const size = Number(canvas.dataset.size);
+  const ctx = canvasContext(canvas, size, size);
+  if (drawings[name]) {
+    drawPiece(ctx, name, size / 2, size / 2, size);
+  } else {
+    ctx.scale(size / 24, size / 24);
+    drawIcon(ctx, name, getComputedStyle(canvas).color);
+  }
+}
+
+function leaf(ctx, x, y, length, angle, color, vein) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(length, length);
+  shape(ctx, "M0 0C-.3 -.28 -.2 -.73 0 -1C.27 -.7 .31 -.26 0 0Z", color);
+  if (vein) {
+    ctx.lineWidth = .026;
+    shape(ctx, "M0 -.06Q.03 -.43 .01 -.82", null, vein);
+  }
+  ctx.restore();
+}
+
+function paintHero() {
+  const canvas = document.querySelector("#hero-art");
+  const { width, height } = canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const ctx = canvasContext(canvas, width, height);
+  const scale = width < 680 ? .63 : 1;
+  ctx.save();
+  ctx.translate(width < 680 ? 13 : width * .095, height * .72);
+  ctx.scale(scale, scale);
+  ctx.rotate(-.12);
+  leaf(ctx, 0, 13, 52, -.79, "#dbe5bf", "#becfa2");
+  leaf(ctx, 0, 13, 59, -.15, "#cbd9ae", "#b4c99b");
+  leaf(ctx, 0, 13, 44, .7, "#e0e9c6", "#c3d2aa");
+  star(ctx, 62, -41, 9, "#efcf79");
+  ellipse(ctx, 71, -19, 3, 3, "#dec99a");
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(width < 680 ? width - 13 : width * .905, height * .47);
+  ctx.scale(scale, scale);
+  ctx.rotate(.39);
+  leaf(ctx, 0, 30, 43, -.73, "#e4ebcb", "#c8d5ac");
+  leaf(ctx, 0, 30, 53, -.05, "#d2e0b5", "#b8ca9b");
+  leaf(ctx, 0, 30, 46, .69, "#dfebc5", "#c3d1a4");
+  star(ctx, -53, -4, 8, "#e9be63");
+  star(ctx, -64, 15, 4, "#d6dcb2");
+  ctx.restore();
+}
+
+const mazeGame = document.querySelector("#maze-game");
+const board = document.querySelector("#board");
+const rosterControls = [...document.querySelectorAll("[data-roster]")];
+const rosterPanels = Object.fromEntries([...document.querySelectorAll("[data-friend-group]")]
+  .map((panel) => [panel.dataset.friendGroup, panel]));
+const mazeButtons = document.querySelector("#maze-buttons");
+const soundButton = document.querySelector("#sound");
+const win = document.querySelector("#win");
+const next = document.querySelector("#next");
+const levelControls = [...document.querySelectorAll("[data-level]")];
+const moveControls = [...document.querySelectorAll("[data-move]")];
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+function readSetting(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem("snack-trails-" + key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveSetting(key, value) {
+  try {
+    localStorage.setItem("snack-trails-" + key, JSON.stringify(value));
+  } catch {
+    // Play still works when storage is unavailable.
+  }
+}
+
+const savedMazes = readSetting("finished", []);
+const finished = new Set(Array.isArray(savedMazes) ? savedMazes : []);
+const lastFriendByGroup = new Map();
+let soundOn = readSetting("sound", false) === true;
+let audio;
+let friendIndex = 0;
+let level = "easy";
+let mazeIndex = startingMaze();
+let maze;
+let trail;
+let won = false;
+let bump;
+let bumpTimer;
+let pointerStart;
+
+function tileLayout(width, height) {
+  const margin = Math.min(23, Math.max(11, width * .032));
+  return {
+    left: margin,
+    top: margin,
+    stepX: (width - margin * 2) / maze.columns,
+    stepY: (height - margin * 2) / maze.rows
+  };
+}
+
+function paintBoard() {
+  const { width, height } = board.getBoundingClientRect();
+  if (!width || !height) return;
+  const ctx = canvasContext(board, width, height);
+  const { columns, rows, passages, goal } = maze;
+  const { left, top, stepX, stepY } = tileLayout(width, height);
+  const unit = Math.min(stepX, stepY);
+  const thickness = Math.max(3.3, Math.min(10, unit * .142));
+  const lawnWidth = columns * stepX;
+  const lawnHeight = rows * stepY;
+  const center = (cell) => [
+    left + (cell % columns + .5) * stepX,
+    top + (Math.floor(cell / columns) + .5) * stepY
+  ];
+
+  ctx.fillStyle = "#f0dfb2";
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = "#f9edcd";
+  ctx.fillRect(left, top, lawnWidth, lawnHeight);
+
+  // Give the path some texture without hiding the openings in its walls.
+  for (let i = 0; i < passages.length; i++) {
+    const [x, y] = center(i);
+    if (i % 3 === 1) ellipse(ctx, x - stepX * .25, y + stepY * .19, unit * .025, unit * .017, "#e8d4a3");
+    if (i % 4 === 0) ellipse(ctx, x + stepX * .2, y - stepY * .22, unit * .033, unit * .019, "#eadaaf", null, -.5);
+    if (i % 7 === 3) {
+      leaf(ctx, x + stepX * .28, y + stepY * .25, unit * .16, -.53, "#d9d5a5");
+      leaf(ctx, x + stepX * .28, y + stepY * .25, unit * .12, .76, "#e2d8a6");
+    }
+  }
+  for (let i = 0; i < 34; i++) {
+    const x = width * ((i * 113) % 521) / 521;
+    const y = i % 2 ? top * .44 : height - top * .48;
+    ellipse(ctx, x, y + (i % 3 - 1) * top * .15, .7 + i % 3 * .33, .8, "#dec699");
+  }
+
+  const wall = new Path2D();
+  wall.rect(left, top, lawnWidth, lawnHeight);
+  for (let i = 0; i < passages.length; i++) {
+    const x = left + i % columns * stepX;
+    const row = Math.floor(i / columns);
+    const y = top + row * stepY;
+    if (i % columns < columns - 1 && !(passages[i] & 2)) {
+      wall.moveTo(x + stepX, y);
+      wall.lineTo(x + stepX, y + stepY);
+    }
+    if (row < rows - 1 && !(passages[i] & 4)) {
+      wall.moveTo(x, y + stepY);
+      wall.lineTo(x + stepX, y + stepY);
+    }
+  }
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.save();
+  ctx.translate(0, thickness * .27);
+  ctx.lineWidth = thickness * 1.18;
+  ctx.strokeStyle = "#b98655";
+  ctx.stroke(wall);
+  ctx.restore();
+  ctx.lineWidth = thickness;
+  ctx.strokeStyle = "#bd894e";
+  ctx.stroke(wall);
+  ctx.save();
+  ctx.translate(0, -thickness * .12);
+  ctx.lineWidth = thickness * .54;
+  ctx.strokeStyle = "#d19f63";
+  ctx.stroke(wall);
+  ctx.restore();
+
+  const [startX, startY] = center(0);
+  ellipse(ctx, startX, startY, unit * .32, unit * .32, "#e4e7bf");
+  const [goalX, goalY] = center(goal);
+  ctx.lineWidth = Math.max(1, unit * .021);
+  ellipse(ctx, goalX, goalY, unit * .34, unit * .34, "#fbe2a0", "#e2b864");
+
+  if (trail.length > 1) {
+    const steps = new Path2D();
+    steps.moveTo(startX, startY);
+    for (const cell of trail.slice(1)) steps.lineTo(...center(cell));
+    ctx.strokeStyle = "#83a16a";
+    ctx.lineWidth = Math.max(2, unit * .074);
+    ctx.setLineDash([.1, unit * .21]);
+    ctx.stroke(steps);
+    ctx.setLineDash([]);
+  }
+
+  const friend = friends[friendIndex];
+  drawPiece(ctx, friend.food, goalX - (won ? unit * .14 : 0), goalY, unit * (won ? .46 : .76));
+  const [playerX, playerY] = center(trail.at(-1));
+  const x = playerX + (won ? unit * .17 : 0) + (bump?.dx ?? 0) * unit * .07;
+  const y = playerY + (bump?.dy ?? 0) * unit * .07;
+  ellipse(ctx, x, y + unit * .25, unit * .265, unit * .085, "#614f382b");
+  drawPiece(ctx, friend.art, x, y, unit * (won ? .58 : .88));
+}
+
+function mazeKey(index) {
+  return [friendIndex, level, index].join("-");
+}
+
+function startingMaze() {
+  const unplayed = friends[friendIndex][level].findIndex((_, index) => index >= firstNewMaze && !finished.has(mazeKey(index)));
+  return unplayed === -1 ? firstNewMaze : unplayed;
+}
+
+function updateMazeButtons() {
+  [...mazeButtons.children].forEach((button, index) => {
+    const done = finished.has(mazeKey(index));
+    button.setAttribute("aria-pressed", index === mazeIndex);
+    button.toggleAttribute("data-done", done);
+    button.setAttribute("aria-label", "Maze " + (index + 1) + (done ? ", solved" : ""));
+  });
+}
+
+function updateSoundButton() {
+  soundButton.setAttribute("aria-pressed", soundOn);
+  soundButton.setAttribute("aria-label", "Sound");
+  soundButton.querySelector("span").textContent = soundOn ? "Sound on" : "Sound off";
+  paintBadge(document.querySelector("#sound-icon"), soundOn ? "sound" : "muted");
+}
+
+function playSound(notes) {
+  if (!soundOn || !window.AudioContext) return;
+  if (!audio) audio = new AudioContext();
+  if (audio.state === "suspended") audio.resume().catch(() => {});
+  const start = audio.currentTime;
+  notes.forEach(([pitch, offset, duration]) => {
+    const tone = audio.createOscillator();
+    const volume = audio.createGain();
+    tone.type = "sine";
+    tone.frequency.value = pitch;
+    const time = start + offset;
+    volume.gain.setValueAtTime(.001, time);
+    volume.gain.exponentialRampToValueAtTime(.075, time + .015);
+    volume.gain.exponentialRampToValueAtTime(.001, time + duration);
+    tone.connect(volume).connect(audio.destination);
+    tone.start(time);
+    tone.stop(time + duration);
+  });
+}
+
+const announcer = document.querySelector("#announcer");
+
+function startMaze(message) {
+  const friend = friends[friendIndex];
+  lastFriendByGroup.set(friend.group, friendIndex);
+  const [columns, rows] = mazeSizes[level];
+  maze = { columns, rows, passages: makeMaze(columns, rows, friend[level][mazeIndex]), goal: columns * rows - 1 };
+  trail = [0];
+  won = false;
+  bump = undefined;
+  pointerStart = undefined;
+  clearTimeout(bumpTimer);
+  win.hidden = true;
+  moveControls.forEach((button) => { button.disabled = false; });
+
+  const possessive = friend.name.endsWith("s") ? "’ " : "’s ";
+  const title = friend.name + possessive + friend.snack;
+  const copy = rosterCopy[friend.group];
+  document.querySelector("#hero-goal").textContent = copy.heading;
+  document.querySelector("#hero-description").textContent = copy.description;
+  document.querySelector("#game-title").textContent = title;
+  document.querySelector("#maze-count").textContent = "Maze " + (mazeIndex + 1) + " of " + friend[level].length;
+  board.setAttribute("aria-label", title + " maze");
+  paintBadge(document.querySelector("#snack-icon"), friend.food);
+  rosterControls.forEach((button) => {
+    const active = button.dataset.roster === friend.group;
+    button.setAttribute("aria-pressed", active);
+    rosterPanels[button.dataset.roster].hidden = !active;
+  });
+  friendControls.forEach((button, index) => button.setAttribute("aria-pressed", index === friendIndex));
+  levelControls.forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.level === level);
+    const icon = button.querySelector("canvas");
+    paintBadge(icon, icon.dataset.icon);
+  });
+  updateMazeButtons();
+  paintBoard();
+  if (message) announcer.textContent = message;
+}
+
+function move(direction) {
+  if (won) return;
+  const cell = trail.at(-1);
+  if (!(maze.passages[cell] & direction.exit)) {
+    if (!reducedMotion.matches) {
+      bump = direction;
+      clearTimeout(bumpTimer);
+      paintBoard();
+      bumpTimer = setTimeout(() => {
+        bump = undefined;
+        paintBoard();
+      }, 105);
+    }
+    return;
+  }
+
+  const target = cell + direction.dx + direction.dy * maze.columns;
+  if (target === trail.at(-2)) trail.pop();
+  else trail.push(target);
+  bump = undefined;
+  if (target === maze.goal) {
+    won = true;
+    finished.add(mazeKey(mazeIndex));
+    saveSetting("finished", [...finished]);
+    updateMazeButtons();
+
+    const friend = friends[friendIndex];
+    const last = mazeIndex + 1 === friend[level].length;
+    const message = "You found the " + friend.snack + "!";
+    document.querySelector("#win-title").textContent = rosterCopy[friend.group].found;
+    document.querySelector("#win-message").textContent = message;
+    paintBadge(document.querySelector("#win-friend"), friend.art);
+    paintBadge(document.querySelector("#win-snack"), friend.food);
+    next.textContent = last ? "Next friend" : "Next maze";
+    win.hidden = false;
+    next.focus({ preventScroll: true });
+    moveControls.forEach((button) => { button.disabled = true; });
+    announcer.textContent = message;
+    playSound([[523.25, 0, .2], [659.25, .12, .23], [783.99, .24, .36]]);
+  } else {
+    playSound([[392, 0, .095]]);
+  }
+  paintBoard();
+}
+
+function chooseFriend(index) {
+  if (friendIndex === index) return;
+  friendIndex = index;
+  mazeIndex = startingMaze();
+  startMaze(friends[friendIndex].name + " selected. Maze " + (mazeIndex + 1) + ".");
+}
+
+const friendControls = friends.map((friend, index) => {
+  const button = document.createElement("button");
+  button.className = "friend";
+  button.type = "button";
+  button.dataset.friend = index;
+  button.style.setProperty("--avatar", friend.color);
+  button.innerHTML =
+    '<span class="avatar"><canvas data-icon="' + friend.art + '" width="35" height="35" aria-hidden="true"></canvas></span>' +
+    '<span>' + friend.name + '</span><span class="chosen" aria-hidden="true"><canvas data-icon="check" width="12" height="12"></canvas></span>';
+  button.addEventListener("click", () => chooseFriend(index));
+  rosterPanels[friend.group].append(button);
+  return button;
+});
+
+rosterControls.forEach((button) => {
+  button.addEventListener("click", () => {
+    const group = button.dataset.roster;
+    chooseFriend(lastFriendByGroup.get(group) ?? friends.findIndex((friend) => friend.group === group));
+  });
+});
+
+friends[0].easy.forEach((_, index) => {
+  const button = document.createElement("button");
+  button.className = "maze-number";
+  button.type = "button";
+  button.textContent = index + 1;
+  button.addEventListener("click", () => {
+    if (mazeIndex === index) return;
+    mazeIndex = index;
+    startMaze("Maze " + (mazeIndex + 1) + " selected.");
+  });
+  mazeButtons.append(button);
+});
+
+levelControls.forEach((button) => {
+  button.addEventListener("click", () => {
+    if (level === button.dataset.level) return;
+    level = button.dataset.level;
+    mazeIndex = startingMaze();
+    startMaze(button.textContent.trim() + " selected. Maze " + (mazeIndex + 1) + ".");
+  });
+});
+
+const byName = Object.fromEntries(directions.map((direction) => [direction.name, direction]));
+moveControls.forEach((button) => {
+  button.addEventListener("click", () => move(byName[button.dataset.move]));
+});
+
+document.addEventListener("keydown", (event) => {
+  if (mazeGame.hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || won) return;
+  const keys = { ArrowUp: "up", ArrowRight: "right", ArrowDown: "down", ArrowLeft: "left" };
+  const direction = byName[keys[event.key]];
+  if (!direction) return;
+  event.preventDefault();
+  move(direction);
+});
+
+board.addEventListener("pointerdown", (event) => {
+  if (won || !event.isPrimary || event.button !== 0) return;
+  pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  board.setPointerCapture(event.pointerId);
+});
+
+board.addEventListener("pointercancel", (event) => {
+  if (pointerStart?.id === event.pointerId) pointerStart = undefined;
+});
+
+board.addEventListener("pointerup", (event) => {
+  if (pointerStart?.id !== event.pointerId) return;
+  const dx = event.clientX - pointerStart.x;
+  const dy = event.clientY - pointerStart.y;
+  pointerStart = undefined;
+  if (Math.hypot(dx, dy) >= 16) {
+    if (Math.abs(dx) > Math.abs(dy)) move(byName[dx > 0 ? "right" : "left"]);
+    else move(byName[dy > 0 ? "down" : "up"]);
+    return;
+  }
+
+  // A tap or click in a neighboring square also moves one step.
+  const rect = board.getBoundingClientRect();
+  const { left, top, stepX, stepY } = tileLayout(rect.width, rect.height);
+  const column = Math.floor((event.clientX - rect.left - left) / stepX);
+  const row = Math.floor((event.clientY - rect.top - top) / stepY);
+  if (column < 0 || column >= maze.columns || row < 0 || row >= maze.rows) return;
+  const cell = trail.at(-1);
+  const direction = directions.find(({ dx, dy }) =>
+    column - cell % maze.columns === dx && row - Math.floor(cell / maze.columns) === dy
+  );
+  if (direction) move(direction);
+});
+
+document.querySelector("#restart").addEventListener("click", () => startMaze("Maze restarted."));
+soundButton.addEventListener("click", () => {
+  soundOn = !soundOn;
+  saveSetting("sound", soundOn);
+  updateSoundButton();
+  playSound([[523.25, 0, .13], [659.25, .09, .16]]);
+});
+
+next.addEventListener("click", () => {
+  mazeIndex += 1;
+  if (mazeIndex === friends[friendIndex][level].length) {
+    friendIndex = (friendIndex + 1) % friends.length;
+    mazeIndex = startingMaze();
+  }
+  startMaze(friends[friendIndex].name + ". Maze " + (mazeIndex + 1) + ".");
+  board.focus({ preventScroll: true });
+});
+
+const spellingGame = document.querySelector("#spelling-game");
+const wordLists = {
+  3: ["CAT", "TOY", "BAT", "DOG", "SUN", "HAT", "CUP", "BUS"],
+  4: ["FISH", "DUCK", "FROG", "STAR", "BALL", "CAKE", "BOAT", "KITE"]
+};
+const wordSlots = document.querySelector("#word-slots");
+const letterTiles = document.querySelector("#letter-tiles");
+const spellingClue = document.querySelector(".spelling-clue");
+const wordHint = document.querySelector("#word-hint");
+const hearWord = document.querySelector("#hear-word");
+const spellNext = document.querySelector("#spell-next");
+const spellingStatus = document.querySelector("#spelling-status");
+const wordLengthControls = [...document.querySelectorAll("[data-word-length]")];
+const activities = [...document.querySelectorAll("[data-game]")];
+const savedWords = readSetting("spelled-words", []);
+const spellingWords = Object.values(wordLists).flat();
+const spelledWords = new Set(Array.isArray(savedWords) ? savedWords.filter((word) => spellingWords.includes(word)) : []);
+const spelling = { length: 3, index: 0, helper: "sonic", letters: [], placed: [], hint: false };
+let wordSpeech;
+
+function currentWord() {
+  return wordLists[spelling.length][spelling.index];
+}
+
+function wordSolved() {
+  return spelling.placed.length === spelling.length;
+}
+
+function shuffled(items) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function shuffleLetters(word) {
+  const letters = shuffled(word);
+  if (letters.join("") === word) letters.push(letters.shift());
+  return letters;
+}
+
+function showSpellingStatus(message, solved = false) {
+  spellingStatus.textContent = message;
+  spellingStatus.classList.toggle("solved", solved);
+}
+
+function updateSpelling() {
+  const word = currentWord();
+  const solved = wordSolved();
+  const usedLetters = new Set(spelling.placed);
+  [...wordSlots.children].forEach((slot, index) => {
+    const filled = index < spelling.placed.length;
+    const letter = filled || spelling.hint ? word[index] : "";
+    slot.classList.toggle("filled", filled);
+    slot.classList.toggle("current", index === spelling.placed.length);
+    slot.textContent = letter;
+    slot.setAttribute("aria-label", "Letter " + (index + 1) + ", " + (filled ? letter : spelling.hint ? "hint " + letter : "empty"));
+  });
+  [...letterTiles.children].forEach((tile, index) => { tile.disabled = usedLetters.has(index); });
+  wordHint.setAttribute("aria-pressed", spelling.hint);
+  wordHint.querySelector("span").textContent = spelling.hint ? "Hide letters" : "Show letters";
+  spellingClue.toggleAttribute("data-solved", solved);
+  spellNext.hidden = !solved;
+  if (solved) {
+    const lastWord = spelling.index + 1 === wordLists[spelling.length].length;
+    spellNext.textContent = lastWord ? (spelling.length === 3 ? "Try 4 letters" : "Play again") : "Next word";
+  }
+  document.querySelector("#spell-rings").textContent = spelledWords.size + (spelledWords.size === 1 ? " ring" : " rings");
+}
+
+function stopWordSpeech() {
+  if (!wordSpeech) return;
+  wordSpeech = undefined;
+  window.speechSynthesis.cancel();
+}
+
+function speakCurrentWord() {
+  const speech = window.speechSynthesis;
+  if (!speech || !window.SpeechSynthesisUtterance) {
+    if (!wordSolved()) showSpellingStatus("Use the picture or tap Show letters.");
+    return;
+  }
+  stopWordSpeech();
+  const utterance = new SpeechSynthesisUtterance(currentWord().toLowerCase());
+  const voice = speech.getVoices().find((candidate) => candidate.localService && /^en\b/i.test(candidate.lang));
+  utterance.rate = .78;
+  utterance.lang = voice?.lang ?? "en-US";
+  if (voice) utterance.voice = voice;
+  utterance.onend = () => {
+    if (wordSpeech === utterance) wordSpeech = undefined;
+  };
+  utterance.onerror = () => {
+    if (wordSpeech !== utterance) return;
+    wordSpeech = undefined;
+    if (!wordSolved()) showSpellingStatus("Use the picture or tap Show letters.");
+  };
+  wordSpeech = utterance;
+  speech.speak(utterance);
+}
+
+function startWord() {
+  stopWordSpeech();
+  const word = currentWord();
+  spelling.letters = shuffleLetters(word);
+  spelling.placed = [];
+  spelling.hint = false;
+
+  const picture = document.querySelector("#word-picture");
+  picture.setAttribute("aria-label", "Picture clue for " + word.toLowerCase());
+  paintBadge(picture, word.toLowerCase());
+  document.querySelector("#word-count").textContent = "Word " + (spelling.index + 1) + " of " + wordLists[spelling.length].length;
+  wordLengthControls.forEach((button) => button.setAttribute("aria-pressed", Number(button.dataset.wordLength) === spelling.length));
+  wordSlots.replaceChildren(...Array.from(word, () => {
+    const slot = document.createElement("span");
+    slot.className = "word-slot";
+    slot.setAttribute("role", "img");
+    return slot;
+  }));
+  letterTiles.replaceChildren(...spelling.letters.map((letter, index) => {
+    const tile = document.createElement("button");
+    tile.className = "letter-tile";
+    tile.type = "button";
+    tile.textContent = letter;
+    tile.addEventListener("click", (event) => chooseLetter(index, event.detail === 0));
+    return tile;
+  }));
+  showSpellingStatus("Tap the letters in order.");
+  updateSpelling();
+}
+
+function chooseLetter(index, focusNext = false) {
+  if (wordSolved() || spelling.placed.includes(index)) return;
+  const word = currentWord();
+  letterTiles.querySelector(".miss")?.classList.remove("miss");
+  if (spelling.letters[index] !== word[spelling.placed.length]) {
+    letterTiles.children[index].classList.add("miss");
+    showSpellingStatus("Try another letter.");
+    return;
+  }
+
+  spelling.placed.push(index);
+  if (wordSolved()) {
+    spelledWords.add(word);
+    saveSetting("spelled-words", [...spelledWords]);
+    showSpellingStatus("You spelled " + word + "!", true);
+    playSound([[659.25, 0, .15], [880, .09, .17], [1174.66, .21, .25]]);
+  } else {
+    showSpellingStatus("Nice! Pick the next letter.");
+  }
+  updateSpelling();
+  if (wordSolved()) spellNext.focus({ preventScroll: true });
+  else if (focusNext) letterTiles.querySelector(":enabled").focus({ preventScroll: true });
+}
+
+const spellingHelpers = ["sonic", "tails", "amy", "knuckles", "shadow"]
+  .map((art) => friends.find((friend) => friend.art === art));
+const spellHelperList = document.querySelector("#spell-helpers");
+
+function selectSpellingHelper(friend) {
+  spelling.helper = friend.art;
+  [...spellHelperList.children].forEach((button) => button.setAttribute("aria-pressed", button.dataset.helper === spelling.helper));
+  document.querySelector("#spell-guide-name").textContent = friend.name;
+  paintBadge(document.querySelector("#spell-guide-art"), friend.art);
+}
+
+spellingHelpers.forEach((friend) => {
+  const button = document.createElement("button");
+  button.className = "friend";
+  button.type = "button";
+  button.dataset.helper = friend.art;
+  button.style.setProperty("--avatar", friend.color);
+  button.innerHTML = '<span class="avatar"><canvas data-icon="' + friend.art +
+    '" width="35" height="35" aria-hidden="true"></canvas></span><span>' + friend.name + '</span>';
+  button.addEventListener("click", () => selectSpellingHelper(friend));
+  spellHelperList.append(button);
+});
+
+wordLengthControls.forEach((button) => {
+  button.addEventListener("click", () => {
+    const length = Number(button.dataset.wordLength);
+    if (length === spelling.length) return;
+    spelling.length = length;
+    spelling.index = 0;
+    startWord();
+  });
+});
+
+wordHint.addEventListener("click", () => {
+  spelling.hint = !spelling.hint;
+  updateSpelling();
+});
+hearWord.addEventListener("click", speakCurrentWord);
+spellNext.addEventListener("click", () => {
+  spelling.index += 1;
+  if (spelling.index === wordLists[spelling.length].length) {
+    spelling.index = 0;
+    spelling.length = 4;
+  }
+  startWord();
+  hearWord.focus({ preventScroll: true });
+});
+
+document.addEventListener("keydown", (event) => {
+  if (spellingGame.hidden || wordSolved() || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  if (event.key === "Backspace" && spelling.placed.length) {
+    event.preventDefault();
+    spelling.placed.pop();
+    letterTiles.querySelector(".miss")?.classList.remove("miss");
+    showSpellingStatus("Tap the letters in order.");
+    updateSpelling();
+    return;
+  }
+  if (!/^[a-z]$/i.test(event.key)) return;
+  const index = spelling.letters.findIndex((letter, tile) => letter === event.key.toUpperCase() && !spelling.placed.includes(tile));
+  if (index !== -1) {
+    event.preventDefault();
+    chooseLetter(index);
+  }
+});
+
+function pictureBadge(art, size) {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  canvas.setAttribute("aria-hidden", "true");
+  paintBadge(canvas, art);
+  return canvas;
+}
+
+function setPressed(button, active) {
+  button.setAttribute("aria-pressed", active);
+  const icon = button.querySelector("canvas[data-icon]");
+  if (icon) paintBadge(icon, icon.dataset.icon);
+}
+
+function practicePrompt(status, nextButton, message) {
+  status.classList.remove("solved");
+  status.textContent = message;
+  nextButton.hidden = true;
+}
+
+function practiceSuccess(status, nextButton, message) {
+  status.classList.add("solved");
+  status.textContent = message;
+  nextButton.hidden = false;
+  nextButton.focus({ preventScroll: true });
+  playSound([[523.25, 0, .15], [783.99, .12, .23]]);
+}
+
+function practiceAnswer(button, correct, status, nextButton, message) {
+  const answers = button.parentElement;
+  answers.querySelector(".miss")?.classList.remove("miss");
+  if (!correct) {
+    button.classList.add("miss");
+    status.textContent = message;
+    return;
+  }
+  [...answers.children].forEach((answer) => { answer.disabled = true; });
+  button.classList.add("correct");
+  practiceSuccess(status, nextButton, message);
+}
+
+const countRounds = [3, 2, 4, 1, 5, 6, 7, 8, 9, 10];
+const operationRounds = [[2, 1], [3, 2], [4, -1], [5, -2], [4, 3], [6, -3], [5, 4], [8, -2], [5, 5], [5, -5]];
+const maths = { mode: "count", round: 0 };
+const mathsRings = document.querySelector("#maths-rings");
+const mathsEquation = document.querySelector("#maths-equation");
+const mathsAnswers = document.querySelector("#maths-answers");
+const mathsStatus = document.querySelector("#maths-status");
+const mathsNext = document.querySelector("#maths-next");
+const mathsModeControls = [...document.querySelectorAll("[data-maths-mode]")];
+
+function ringSet(amount, removed = 0) {
+  const set = document.createElement("div");
+  set.className = "ring-set";
+  for (let index = 0; index < amount; index++) {
+    const crossedOut = index >= amount - removed;
+    const token = document.createElement(crossedOut ? "span" : "button");
+    token.className = "count-token";
+    if (crossedOut) {
+      token.classList.add("removed");
+      token.setAttribute("role", "img");
+      token.setAttribute("aria-label", "Ring " + (index + 1) + ", crossed out");
+    } else {
+      token.type = "button";
+      token.setAttribute("aria-label", "Mark ring " + (index + 1));
+      token.setAttribute("aria-pressed", "false");
+      token.addEventListener("click", () => token.setAttribute("aria-pressed", token.getAttribute("aria-pressed") === "false"));
+    }
+    token.append(pictureBadge("ring", 32));
+    set.append(token);
+  }
+  return set;
+}
+
+function startMathsRound() {
+  const counting = maths.mode === "count";
+  const [left, change] = counting ? [countRounds[maths.round], 0] : operationRounds[maths.round];
+  const answer = left + change;
+  const count = counting ? countRounds.length : operationRounds.length;
+  const subtracting = change < 0;
+  const adding = change > 0;
+  const last = maths.round === count - 1;
+  document.querySelector("#maths-title").textContent = subtracting ? "How many are left?" : "How many rings?";
+  document.querySelector("#maths-round").textContent = "Round " + (maths.round + 1) + " of " + count;
+  mathsModeControls.forEach((button) => setPressed(button, button.dataset.mathsMode === maths.mode));
+  mathsRings.classList.toggle("two-sets", adding);
+  mathsRings.replaceChildren(ringSet(left, subtracting ? -change : 0));
+  if (adding) {
+    const sign = document.createElement("span");
+    sign.className = "math-sign";
+    sign.textContent = "+";
+    sign.setAttribute("aria-hidden", "true");
+    mathsRings.append(sign, ringSet(change));
+  }
+  mathsEquation.hidden = counting;
+  mathsEquation.textContent = counting ? "" : left + (subtracting ? " − " : " + ") + Math.abs(change) + " = ?";
+  mathsNext.textContent = last ? (counting ? "Try adding" : "Play again") : "Next round";
+  practicePrompt(mathsStatus, mathsNext, subtracting ? "Count the rings that are left." : "Tap rings as you count, then pick a number.");
+
+  const firstChoice = Math.max(0, Math.min(8, answer - 1));
+  const choices = shuffled([firstChoice, firstChoice + 1, firstChoice + 2]);
+  mathsAnswers.replaceChildren(...choices.map((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "letter-tile practice-answer";
+    button.textContent = choice;
+    button.addEventListener("click", () => {
+      const correct = choice === answer;
+      if (correct && !counting) {
+        mathsEquation.textContent = left + (subtracting ? " − " : " + ") + Math.abs(change) + " = " + answer;
+      }
+      const message = correct
+        ? answer + (answer === 1 ? " ring" : " rings") + (subtracting ? " left!" : "!")
+        : "Give the rings another count.";
+      practiceAnswer(button, correct, mathsStatus, mathsNext, message);
+    });
+    return button;
+  }));
+}
+
+mathsModeControls.forEach((button) => button.addEventListener("click", () => {
+  if (maths.mode === button.dataset.mathsMode) return;
+  maths.mode = button.dataset.mathsMode;
+  maths.round = 0;
+  startMathsRound();
+}));
+mathsNext.addEventListener("click", () => {
+  maths.round += 1;
+  const count = maths.mode === "count" ? countRounds.length : operationRounds.length;
+  if (maths.round === count) {
+    maths.round = 0;
+    maths.mode = "operations";
+  }
+  startMathsRound();
+  mathsAnswers.firstElementChild.focus({ preventScroll: true });
+});
+
+const memoryPictures = ["sonic", "tails", "amy", "knuckles", "shadow", "stitch", "chase", "marshall", "skye", "rubble"];
+const memory = { pairs: 3, deck: [], open: [], matched: new Set(), hideTimer: undefined };
+const memoryCards = document.querySelector("#memory-cards");
+const memoryCount = document.querySelector("#memory-count");
+const memoryStatus = document.querySelector("#memory-status");
+const memoryNext = document.querySelector("#memory-next");
+const memoryModeControls = [...document.querySelectorAll("[data-memory-pairs]")];
+
+function pictureName(art) {
+  return friends.find((friend) => friend.art === art)?.name ?? (art === "ring" ? "gold ring" : art);
+}
+
+function updateMemoryCards() {
+  [...memoryCards.children].forEach((button, index) => {
+    const matched = memory.matched.has(index);
+    const faceUp = matched || memory.open.includes(index);
+    button.toggleAttribute("data-face-up", faceUp);
+    button.toggleAttribute("data-matched", matched);
+    button.setAttribute("aria-disabled", faceUp || memory.open.length === 2);
+    const description = faceUp ? pictureName(memory.deck[index]) : "face down";
+    button.setAttribute("aria-label", "Card " + (index + 1) + ", " + description + (matched ? ", matched" : ""));
+    button.children[0].hidden = faceUp;
+    button.children[1].hidden = !faceUp;
+  });
+  memoryCount.textContent = memory.matched.size / 2 + " of " + memory.pairs + " pairs";
+}
+
+function flipMemoryCard(index) {
+  if (memory.open.length === 2 || memory.open.includes(index) || memory.matched.has(index)) return;
+  memory.open.push(index);
+  if (memory.open.length === 1) {
+    memoryStatus.textContent = "Turn over one more card.";
+  } else {
+    const [first, second] = memory.open;
+    if (memory.deck[first] === memory.deck[second]) {
+      memory.matched.add(first);
+      memory.matched.add(second);
+      memory.open = [];
+      if (memory.matched.size === memory.deck.length) {
+        practiceSuccess(memoryStatus, memoryNext, "You found every pair!");
+      } else {
+        memoryStatus.textContent = "You found a pair!";
+      }
+    } else {
+      memoryStatus.textContent = "Remember where they are.";
+      memory.hideTimer = setTimeout(() => {
+        memory.open = [];
+        memoryStatus.textContent = "Pick two cards.";
+        updateMemoryCards();
+      }, 1250);
+    }
+  }
+  updateMemoryCards();
+}
+
+function startMemoryRound() {
+  clearTimeout(memory.hideTimer);
+  const pictures = memory.pairs === 3 ? memoryPictures.slice(0, 3) : shuffled(memoryPictures).slice(0, memory.pairs);
+  memory.deck = shuffled([...pictures, ...pictures]);
+  memory.open = [];
+  memory.matched.clear();
+  memoryCards.dataset.pairs = memory.pairs;
+  memoryModeControls.forEach((button) => button.setAttribute("aria-pressed", Number(button.dataset.memoryPairs) === memory.pairs));
+  memoryCards.replaceChildren(...memory.deck.map((art, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "memory-card";
+    button.append(pictureBadge("ring", 37), pictureBadge(art, 62));
+    button.addEventListener("click", () => flipMemoryCard(index));
+    return button;
+  }));
+  memoryNext.textContent = memory.pairs === 3 ? "Try 6 pairs" : "Play again";
+  practicePrompt(memoryStatus, memoryNext, "Turn over two cards to find a pair.");
+  updateMemoryCards();
+}
+
+memoryModeControls.forEach((button) => button.addEventListener("click", () => {
+  const pairs = Number(button.dataset.memoryPairs);
+  if (pairs === memory.pairs) return;
+  memory.pairs = pairs;
+  startMemoryRound();
+}));
+document.querySelector("#memory-shuffle").addEventListener("click", startMemoryRound);
+memoryNext.addEventListener("click", () => {
+  memory.pairs = 6;
+  startMemoryRound();
+  memoryCards.firstElementChild.focus({ preventScroll: true });
+});
+
+const findRounds = [
+  ["ring", "sun", "star", "ball", "banana", "cheese"],
+  ["tails", "sonic", "amy", "knuckles", "shadow", "stitch"],
+  ["boat", "hat", "cake", "kite", "cup", "bus"],
+  ["marshall", "chase", "rubble", "skye", "rocky", "zuma", "mouse", "bear", "rabbit"],
+  ["cat", "dog", "bat", "fish", "duck", "frog", "rabbit", "mouse", "bear"],
+  ["star", "ring", "sun", "ball", "banana", "cheese", "cup", "hat", "cake"]
+];
+const patternRounds = [
+  { row: ["ring", "star", "ring", "star"], choices: ["ring", "star", "ball"] },
+  { row: ["sonic", "tails", "sonic", "tails"], choices: ["sonic", "tails", "amy"] },
+  { row: ["sun", "ball", "sun", "ball", "sun"], choices: ["ball", "sun", "star"] },
+  { row: ["cat", "cat", "star", "cat", "cat"], choices: ["star", "cat", "ring"] },
+  { row: ["sonic", "tails", "amy", "sonic", "tails"], choices: ["amy", "sonic", "tails"] },
+  { row: ["boat", "boat", "kite", "kite", "boat"], choices: ["boat", "kite", "ball"] }
+];
+const focusPractice = { mode: "find", round: 0 };
+const focusPrompt = document.querySelector("#focus-prompt");
+const focusAnswers = document.querySelector("#focus-answers");
+const focusStatus = document.querySelector("#focus-status");
+const focusNext = document.querySelector("#focus-next");
+const focusModeControls = [...document.querySelectorAll("[data-focus-mode]")];
+
+function patternPiece(art) {
+  const piece = document.createElement("span");
+  piece.className = "pattern-piece";
+  piece.setAttribute("role", "img");
+  if (art) {
+    piece.setAttribute("aria-label", pictureName(art));
+    piece.append(pictureBadge(art, 51));
+  } else {
+    piece.classList.add("placeholder");
+    piece.setAttribute("aria-label", "Missing picture");
+    piece.textContent = "?";
+  }
+  return piece;
+}
+
+function startFocusRound() {
+  const pattern = focusPractice.mode === "patterns";
+  const rounds = pattern ? patternRounds : findRounds;
+  const round = rounds[focusPractice.round];
+  const pictures = pattern ? round.choices : round;
+  const answer = pictures[0];
+  const last = focusPractice.round + 1 === rounds.length;
+  document.querySelector("#focus-title").textContent = pattern ? "What comes next?" : "Find this picture";
+  document.querySelector("#focus-round").textContent = "Round " + (focusPractice.round + 1) + " of " + rounds.length;
+  focusModeControls.forEach((button) => setPressed(button, button.dataset.focusMode === focusPractice.mode));
+  focusNext.textContent = last ? (pattern ? "Play again" : "Try patterns") : "Next round";
+  practicePrompt(focusStatus, focusNext, pattern ? "Pick the picture that finishes the pattern." : "Tap the matching picture below.");
+
+  const prompt = document.createElement("div");
+  prompt.className = pattern ? "pattern-row" : "focus-target";
+  if (pattern) {
+    prompt.setAttribute("role", "group");
+    prompt.setAttribute("aria-label", "Picture pattern");
+    prompt.append(...round.row.map(patternPiece), patternPiece());
+  } else {
+    prompt.setAttribute("role", "img");
+    prompt.setAttribute("aria-label", pictureName(answer));
+    prompt.append(pictureBadge(answer, 76));
+  }
+  focusPrompt.replaceChildren(prompt);
+  focusAnswers.replaceChildren(...shuffled(pictures).map((art) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "letter-tile practice-answer picture";
+    button.setAttribute("aria-label", pictureName(art));
+    button.append(pictureBadge(art, 49));
+    button.addEventListener("click", () => {
+      const correct = art === answer;
+      if (correct && pattern) prompt.lastElementChild.replaceWith(patternPiece(art));
+      const message = correct ? (pattern ? "You finished the pattern!" : "You found the match!") : "Look again and try another picture.";
+      practiceAnswer(button, correct, focusStatus, focusNext, message);
+    });
+    return button;
+  }));
+}
+
+focusModeControls.forEach((button) => button.addEventListener("click", () => {
+  if (focusPractice.mode === button.dataset.focusMode) return;
+  focusPractice.mode = button.dataset.focusMode;
+  focusPractice.round = 0;
+  startFocusRound();
+}));
+focusNext.addEventListener("click", () => {
+  focusPractice.round += 1;
+  const count = focusPractice.mode === "find" ? findRounds.length : patternRounds.length;
+  if (focusPractice.round === count) {
+    focusPractice.mode = "patterns";
+    focusPractice.round = 0;
+  }
+  startFocusRound();
+  focusAnswers.firstElementChild.focus({ preventScroll: true });
+});
+
+activities.forEach((button) => {
+  button.addEventListener("click", () => {
+    if (button.dataset.game !== "spelling-game") stopWordSpeech();
+    activities.forEach((control) => {
+      const active = control === button;
+      document.getElementById(control.dataset.game).hidden = !active;
+      setPressed(control, active);
+    });
+  });
+});
+
+const spellHero = document.querySelector("#spell-hero-art");
+function paintSpellingHero() {
+  const { width, height } = spellHero.getBoundingClientRect();
+  if (!width || !height) return;
+  const ctx = canvasContext(spellHero, width, height);
+  const compact = width < 674;
+  const left = width * (compact ? .057 : .11);
+  const right = width - left;
+  drawPiece(ctx, "ring", left, height * (compact ? .73 : .53), compact ? 25 : 43);
+  drawPiece(ctx, "ring", right, height * (compact ? .69 : .48), compact ? 23 : 38);
+  star(ctx, left + (compact ? 13 : 39), height * (compact ? .87 : .25), compact ? 3 : 7, "#dbc16e");
+  star(ctx, right - (compact ? 14 : 40), height * (compact ? .82 : .68), compact ? 3 : 7, "#a6b6da");
+}
+
+document.querySelectorAll("[data-icon]").forEach((canvas) => paintBadge(canvas, canvas.dataset.icon));
+updateSoundButton();
+startMaze();
+selectSpellingHelper(spellingHelpers[0]);
+startWord();
+startMathsRound();
+startMemoryRound();
+startFocusRound();
+
+const artObserver = new ResizeObserver(() => {
+  paintHero();
+  paintBoard();
+  paintSpellingHero();
+});
+artObserver.observe(board);
+artObserver.observe(document.querySelector("#hero-art"));
+artObserver.observe(spellHero);
+</script>
+<script>
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {
+    // Play online when the browser can't install an offline cache.
+  });
+}
+</script>
+</body>
+</html>

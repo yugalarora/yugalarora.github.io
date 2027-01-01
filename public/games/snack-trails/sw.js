@@ -7,7 +7,7 @@ const assets = [
 ].map((name) => new URL(name, scope).href);
 
 const cachePrefix = "snack-trails:" + scope + ":";
-const cacheName = cachePrefix + "v1";
+const cacheName = cachePrefix + "v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {

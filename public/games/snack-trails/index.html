@@ -189,8 +189,8 @@
   .spell-helpers .friend { --avatar: #e8e9f4; }
   .spell-helpers .friend[aria-pressed="true"] { background: #e8edf9; border-color: #bcc9e8; color: #3a4d87; }
   .spell-length-settings { margin-top: 14px; padding-top: 14px; border-top: 1px solid #ede8d9; }
-  .spell-lengths { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-  .spell-lengths .level { min-height: 47px; }
+  .spell-lengths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .spell-lengths .level { min-height: 47px; font-size: 12px; line-height: 1.15; }
   .spell-lengths .level[aria-pressed="true"] { background: #475d9d; border-color: #475d9d; }
   .ring-count {
     display: flex; flex: none; align-items: center; gap: 5px; padding: 5px 10px 5px 6px;
@@ -254,6 +254,7 @@
   .math-groups { display: flex; justify-content: center; align-items: center; width: 100%; gap: 8px; }
   .ring-set { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: min(100%, 254px); }
   .math-groups.two-sets .ring-set { width: min(43%, 160px); }
+  .math-groups.comparing .ring-set { padding: 5px; border-radius: 12px; background: #dfead4; }
   .count-token {
     position: relative; display: grid; place-items: center; flex: 0 0 46px; width: 46px; height: 46px;
     padding: 0; border-radius: 11px; border: 1px solid #d9d7b9; background: #fff9df;
@@ -271,9 +272,12 @@
   .practice-status { margin: 0; color: var(--muted); text-align: center; font-size: 14px; font-weight: 750; }
   .practice-status.solved { color: #2f6345; }
   .answer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .answer-grid.two-answers, .answer-grid.four-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .answer-grid.picture-choices { width: min(100%, 380px); }
   .practice-answer { min-height: 58px; padding: 0; }
+  .practice-answer.word-choice { width: 80px; font-size: 19px; }
   .practice-answer.picture { width: auto; height: auto; }
+  .practice-answer.category { gap: 2px; padding: 4px 2px 5px; font-size: 12px; }
   .practice-answer.correct { border-color: #a7c79b; background: #e4efd5; color: #285c40; }
   .practice-footer {
     min-height: 47px; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 9px;
@@ -366,13 +370,10 @@
     .win-card h3 { font-size: 25px; }
     .win-card p { margin-bottom: 8px; }
     .spell-helpers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .spell-length-settings {
-      display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
-      gap: 8px; margin-top: 8px; padding-top: 7px;
-    }
-    .spell-length-settings h2 { margin: 0; }
+    .spell-length-settings { margin-top: 8px; padding-top: 7px; }
+    .spell-length-settings h2 { margin: 0 0 6px; }
     .spell-lengths { gap: 4px; }
-    .spell-lengths .level { min-height: 44px; }
+    .spell-lengths .level { min-height: 44px; font-size: 11px; }
     .spelling-clue {
       grid-template-columns: minmax(57px, 1fr) minmax(88px, 1.28fr) minmax(96px, 1fr);
       min-height: 114px; padding: 7px; gap: 5px; border-radius: 12px;
@@ -540,7 +541,7 @@
     <header class="hero">
       <canvas id="spell-hero-art" class="art hero-art" aria-hidden="true"></canvas>
       <h1>Spell with <span>Sonic!</span></h1>
-      <p>Look at the picture and build the word.</p>
+      <p>Use pictures to practise letters and words.</p>
     </header>
 
     <div class="layout">
@@ -548,8 +549,9 @@
         <h2 id="helpers-heading">Choose a helper</h2>
         <div id="spell-helpers" class="friend-group spell-helpers" role="group" aria-labelledby="helpers-heading"></div>
         <div class="spell-length-settings">
-          <h2 id="length-heading">Word length</h2>
+          <h2 id="length-heading">Spelling practice</h2>
           <div class="spell-lengths" role="group" aria-labelledby="length-heading">
+            <button class="level" type="button" data-word-length="1" aria-pressed="false">First letters</button>
             <button class="level" type="button" data-word-length="3" aria-pressed="true">3 letters</button>
             <button class="level" type="button" data-word-length="4" aria-pressed="false">4 letters</button>
           </div>
@@ -611,6 +613,8 @@
           <button class="level practice-mode" type="button" data-maths-mode="operations" aria-pressed="false">
             <canvas data-icon="maths" width="20" height="20" aria-hidden="true"></canvas>Add &amp; take away
           </button>
+          <button class="level practice-mode" type="button" data-maths-mode="compare" aria-pressed="false">More or fewer</button>
+          <button class="level practice-mode" type="button" data-maths-mode="order" aria-pressed="false">Number order</button>
         </div>
       </aside>
       <section class="card game" aria-labelledby="maths-title">
@@ -620,10 +624,11 @@
         </header>
         <div class="practice-stage math-stage">
           <div id="maths-rings" class="math-groups"></div>
+          <div id="maths-sequence" class="pattern-row" role="group" aria-label="Number sequence" hidden></div>
           <p id="maths-equation" class="math-equation" hidden></p>
         </div>
         <div class="practice-actions">
-          <div id="maths-answers" class="answer-grid" role="group" aria-label="Choose a number"></div>
+          <div id="maths-answers" class="answer-grid" role="group" aria-label="Choose an answer"></div>
           <div class="practice-footer">
             <p id="maths-status" class="practice-status" role="status"></p>
             <button id="maths-next" class="next" type="button" hidden>Next round</button>
@@ -649,7 +654,7 @@
       <section class="card game" aria-labelledby="memory-title">
         <header class="game-top">
           <div class="snack-icon"><canvas data-icon="sonic" width="40" height="40" aria-hidden="true"></canvas></div>
-          <div class="game-info"><h2 id="memory-title">Memory cards</h2><p id="memory-count"></p></div>
+          <div class="game-info"><h2 id="memory-title">Memory cards</h2><p id="memory-level"></p><p id="memory-count"></p></div>
           <button id="memory-shuffle" class="pill-button practice-reset" type="button">
             <canvas data-icon="restart" width="17" height="17" aria-hidden="true"></canvas>Shuffle
           </button>
@@ -660,7 +665,7 @@
         <div class="practice-actions">
           <div class="practice-footer">
             <p id="memory-status" class="practice-status" role="status"></p>
-            <button id="memory-next" class="next" type="button" hidden>Try 6 pairs</button>
+            <button id="memory-next" class="next" type="button" hidden>Next level</button>
           </div>
         </div>
       </section>
@@ -670,7 +675,7 @@
   <main id="focus-game" class="shell" hidden>
     <header class="hero">
       <h1>Look <span>closely!</span></h1>
-      <p>Spot the match or work out what comes next.</p>
+      <p>Find matches, spot differences, and finish patterns.</p>
     </header>
     <div class="layout">
       <aside class="card settings" aria-labelledby="focus-modes-title">
@@ -682,6 +687,8 @@
           <button class="level practice-mode" type="button" data-focus-mode="patterns" aria-pressed="false">
             <canvas data-icon="patterns" width="20" height="20" aria-hidden="true"></canvas>Patterns
           </button>
+          <button class="level practice-mode" type="button" data-focus-mode="odd" aria-pressed="false">Odd one out</button>
+          <button class="level practice-mode" type="button" data-focus-mode="sort" aria-pressed="false">Sort it</button>
         </div>
       </aside>
       <section class="card game" aria-labelledby="focus-title">
@@ -893,7 +900,68 @@ function drawPup(ctx, style) {
   drawPupGear(ctx, style);
 }
 
+const schoolLetters = [..."ACDFMOPRST"];
+const schoolNumbers = Array.from({ length: 10 }, (_, index) => String(index + 1));
+
 const drawings = {
+  ...Object.fromEntries([...schoolLetters, ...schoolNumbers].map((symbol) => [symbol, (ctx) => {
+    ctx.fillStyle = "#3c5483";
+    ctx.font = "850 45px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(symbol, 32, 33, 59);
+  }])),
+  apple(ctx) {
+    shape(ctx, "M32 23C15 11 6 24 11 40C14 52 24 59 32 53C40 59 50 52 53 40C58 24 49 11 32 23Z", "#de6661", "#8b4144");
+    shape(ctx, "M32 23Q33 14 29 9", null, "#73513a");
+    shape(ctx, "M33 16Q37 6 50 8Q46 18 33 16Z", "#89b673", "#4c774e");
+    shape(ctx, "M17 35Q17 28 22 26", null, "#f9b2a1");
+  },
+  pear(ctx) {
+    shape(ctx, "M32 14C21 14 23 28 15 37C5 54 23 59 32 59C41 59 59 54 49 37C41 28 43 14 32 14Z", "#c5cf72", "#697747");
+    shape(ctx, "M32 16Q32 9 36 6M33 14Q41 5 48 10Q44 18 34 16", "#87b773", "#566f44");
+    shape(ctx, "M18 46Q17 41 22 36", null, "#edf1a1");
+  },
+  orange(ctx) {
+    ellipse(ctx, 32, 36, 22, 21, "#efab55", "#a46a3b");
+    shape(ctx, "M32 16Q38 6 50 9Q46 17 32 17Z", "#86b77a", "#56734b");
+    shape(ctx, "M32 16Q30 11 32 8M16 34Q18 27 24 25", null, "#936741");
+    for (const [x, y] of [[41, 38], [47, 36], [44, 44], [35, 46]]) ellipse(ctx, x, y, 1.2, 1.2, "#c78142");
+  },
+  grapes(ctx) {
+    shape(ctx, "M30 21Q35 11 33 7M33 15Q41 6 49 10Q44 18 33 15Z", "#8eb27f", "#56734b");
+    for (const [x, y] of [[21, 24], [36, 22], [46, 30], [18, 37], [33, 36], [43, 43], [25, 48], [34, 53]]) {
+      ellipse(ctx, x, y, 8.4, 8.4, "#ad89c9", "#6a5688");
+      ellipse(ctx, x - 2.5, y - 3, 2.2, 1.7, "#d6b8e6");
+    }
+  },
+  strawberry(ctx) {
+    shape(ctx, "M32 20C17 13 7 21 14 37C20 48 28 57 32 57C36 57 44 48 50 37C57 21 47 13 32 20Z", "#e46a72", "#8c4754");
+    shape(ctx, "M32 21L22 24L24 18L15 17L25 14L26 8L32 14L39 9L39 15L49 17L41 20L42 24Z", "#8eb977", "#587749");
+    for (const [x, y] of [[21, 29], [31, 32], [43, 28], [39, 38], [25, 40], [33, 46]]) ellipse(ctx, x, y, 1.3, 2, "#ffe4a4", null, .3);
+  },
+  watermelon(ctx) {
+    shape(ctx, "M6 23H58C54 42 45 53 32 53S10 42 6 23Z", "#7cac70", "#4b734e");
+    shape(ctx, "M10 23H54C50 38 42 47 32 47S14 38 10 23Z", "#ed8186", "#9a545a");
+    for (const [x, y, angle] of [[23, 30, -.35], [33, 38, 0], [43, 30, .35]]) ellipse(ctx, x, y, 1.5, 3.2, "#614153", null, angle);
+  },
+  circle(ctx) { ellipse(ctx, 32, 32, 21, 21, "#efaa6a", "#935c45"); },
+  square(ctx) { shape(ctx, "M12 12H52V52H12Z", "#94bddb", "#526f9d"); },
+  triangle(ctx) { shape(ctx, "M32 10L55 53H9Z", "#a5c987", "#587a53"); },
+  diamond(ctx) { shape(ctx, "M32 6L55 32L32 58L9 32Z", "#bc9ed8", "#765f98"); },
+  heart(ctx) { shape(ctx, "M32 54L11 35C0 22 17 8 28 18L32 22L36 18C47 8 64 22 53 35Z", "#ea92a9", "#955970"); },
+  oval(ctx) { ellipse(ctx, 32, 32, 15, 23, "#8bc9b7", "#527d78"); },
+  book(ctx) {
+    shape(ctx, "M9 13Q23 10 32 17Q41 10 55 13V50Q41 47 32 54Q23 47 9 50Z", "#aebfe3", "#51668d");
+    shape(ctx, "M13 14Q24 13 32 19Q40 13 51 14V45Q40 44 32 50Q24 44 13 45Z", "#fff5dd", "#51668d");
+    shape(ctx, "M32 19V50M18 23Q23 22 27 25M18 30Q23 29 27 32M37 25Q41 22 46 23M37 32Q41 29 46 30", null, "#8391b2");
+  },
+  pencil(ctx) {
+    shape(ctx, "M12 41L40 13L51 24L23 52L9 55Z", "#f1bb61", "#84643d");
+    shape(ctx, "M12 41L23 52L9 55Z", "#f3d1a0", "#84643d");
+    shape(ctx, "M11 49L15 54L9 55ZM40 13L45 8Q48 5 51 8L57 14Q60 17 57 20L51 24Z", "#df8d9d", "#84643d");
+    shape(ctx, "M19 43L44 18", null, "#ffdb87");
+  },
   monkey(ctx) {
     const fur = "#a45c38";
     const face = "#ffd49c";
@@ -1752,7 +1820,12 @@ next.addEventListener("click", () => {
 });
 
 const spellingGame = document.querySelector("#spelling-game");
+const firstLetterDecoys = {
+  CAT: ["M", "S"], DOG: ["B", "T"], SUN: ["D", "M"], FISH: ["H", "L"],
+  BALL: ["S", "P"], APPLE: ["I", "O"], PEAR: ["D", "T"], KITE: ["S", "M"]
+};
 const wordLists = {
+  1: Object.keys(firstLetterDecoys),
   3: ["CAT", "TOY", "BAT", "DOG", "SUN", "HAT", "CUP", "BUS"],
   4: ["FISH", "DUCK", "FROG", "STAR", "BALL", "CAKE", "BOAT", "KITE"]
 };
@@ -1766,7 +1839,7 @@ const spellingStatus = document.querySelector("#spelling-status");
 const wordLengthControls = [...document.querySelectorAll("[data-word-length]")];
 const activities = [...document.querySelectorAll("[data-game]")];
 const savedWords = readSetting("spelled-words", []);
-const spellingWords = Object.values(wordLists).flat();
+const spellingWords = [...wordLists[3], ...wordLists[4], ...wordLists[1].map((word) => "first-" + word)];
 const spelledWords = new Set(Array.isArray(savedWords) ? savedWords.filter((word) => spellingWords.includes(word)) : []);
 const spelling = { length: 3, index: 0, helper: "sonic", letters: [], placed: [], hint: false };
 let wordSpeech;
@@ -1799,6 +1872,10 @@ function showSpellingStatus(message, solved = false) {
   spellingStatus.classList.toggle("solved", solved);
 }
 
+function spellingHintLabel() {
+  return spelling.length === 1 ? "letter" : "letters";
+}
+
 function updateSpelling() {
   const word = currentWord();
   const solved = wordSolved();
@@ -1811,14 +1888,15 @@ function updateSpelling() {
     slot.textContent = letter;
     slot.setAttribute("aria-label", "Letter " + (index + 1) + ", " + (filled ? letter : spelling.hint ? "hint " + letter : "empty"));
   });
-  [...letterTiles.children].forEach((tile, index) => { tile.disabled = usedLetters.has(index); });
+  [...letterTiles.children].forEach((tile, index) => { tile.disabled = solved || usedLetters.has(index); });
   wordHint.setAttribute("aria-pressed", spelling.hint);
-  wordHint.querySelector("span").textContent = spelling.hint ? "Hide letters" : "Show letters";
+  wordHint.querySelector("span").textContent = (spelling.hint ? "Hide " : "Show ") + spellingHintLabel();
   spellingClue.toggleAttribute("data-solved", solved);
   spellNext.hidden = !solved;
   if (solved) {
     const lastWord = spelling.index + 1 === wordLists[spelling.length].length;
-    spellNext.textContent = lastWord ? (spelling.length === 3 ? "Try 4 letters" : "Play again") : "Next word";
+    const endLabel = { 1: "Try 3 letters", 3: "Try 4 letters", 4: "Play again" };
+    spellNext.textContent = lastWord ? endLabel[spelling.length] : "Next word";
   }
   document.querySelector("#spell-rings").textContent = spelledWords.size + (spelledWords.size === 1 ? " ring" : " rings");
 }
@@ -1832,7 +1910,7 @@ function stopWordSpeech() {
 function speakCurrentWord() {
   const speech = window.speechSynthesis;
   if (!speech || !window.SpeechSynthesisUtterance) {
-    if (!wordSolved()) showSpellingStatus("Use the picture or tap Show letters.");
+    if (!wordSolved()) showSpellingStatus("Use the picture or tap Show " + spellingHintLabel() + ".");
     return;
   }
   stopWordSpeech();
@@ -1847,7 +1925,7 @@ function speakCurrentWord() {
   utterance.onerror = () => {
     if (wordSpeech !== utterance) return;
     wordSpeech = undefined;
-    if (!wordSolved()) showSpellingStatus("Use the picture or tap Show letters.");
+    if (!wordSolved()) showSpellingStatus("Use the picture or tap Show " + spellingHintLabel() + ".");
   };
   wordSpeech = utterance;
   speech.speak(utterance);
@@ -1856,16 +1934,18 @@ function speakCurrentWord() {
 function startWord() {
   stopWordSpeech();
   const word = currentWord();
-  spelling.letters = shuffleLetters(word);
+  const firstLetter = spelling.length === 1;
+  spelling.letters = firstLetter ? shuffled([word[0], ...firstLetterDecoys[word]]) : shuffleLetters(word);
   spelling.placed = [];
   spelling.hint = false;
 
   const picture = document.querySelector("#word-picture");
   picture.setAttribute("aria-label", "Picture clue for " + word.toLowerCase());
   paintBadge(picture, word.toLowerCase());
+  document.querySelector("#spelling-title").textContent = firstLetter ? "Which letter comes first?" : "Picture spelling";
   document.querySelector("#word-count").textContent = "Word " + (spelling.index + 1) + " of " + wordLists[spelling.length].length;
   wordLengthControls.forEach((button) => button.setAttribute("aria-pressed", Number(button.dataset.wordLength) === spelling.length));
-  wordSlots.replaceChildren(...Array.from(word, () => {
+  wordSlots.replaceChildren(...Array.from({ length: spelling.length }, () => {
     const slot = document.createElement("span");
     slot.className = "word-slot";
     slot.setAttribute("role", "img");
@@ -1879,7 +1959,7 @@ function startWord() {
     tile.addEventListener("click", (event) => chooseLetter(index, event.detail === 0));
     return tile;
   }));
-  showSpellingStatus("Tap the letters in order.");
+  showSpellingStatus(firstLetter ? "Hear the word and pick its first letter." : "Tap the letters in order.");
   updateSpelling();
 }
 
@@ -1895,9 +1975,10 @@ function chooseLetter(index, focusNext = false) {
 
   spelling.placed.push(index);
   if (wordSolved()) {
-    spelledWords.add(word);
+    const firstLetter = spelling.length === 1;
+    spelledWords.add(firstLetter ? "first-" + word : word);
     saveSetting("spelled-words", [...spelledWords]);
-    showSpellingStatus("You spelled " + word + "!", true);
+    showSpellingStatus(firstLetter ? word + " starts with " + word[0] + "!" : "You spelled " + word + "!", true);
     playSound([[659.25, 0, .15], [880, .09, .17], [1174.66, .21, .25]]);
   } else {
     showSpellingStatus("Nice! Pick the next letter.");
@@ -1949,7 +2030,7 @@ spellNext.addEventListener("click", () => {
   spelling.index += 1;
   if (spelling.index === wordLists[spelling.length].length) {
     spelling.index = 0;
-    spelling.length = 4;
+    spelling.length = spelling.length === 1 ? 3 : 4;
   }
   startWord();
   hearWord.focus({ preventScroll: true });
@@ -2017,9 +2098,13 @@ function practiceAnswer(button, correct, status, nextButton, message) {
 
 const countRounds = [3, 2, 4, 1, 5, 6, 7, 8, 9, 10];
 const operationRounds = [[2, 1], [3, 2], [4, -1], [5, -2], [4, 3], [6, -3], [5, 4], [8, -2], [5, 5], [5, -5]];
+const comparisonRounds = [[2, 4, true], [5, 3, true], [2, 5, false], [6, 4, false], [6, 7, true], [8, 6, false], [5, 9, true], [10, 8, false]];
+const orderRounds = [[1, 2], [3, 1], [6, 3], [9, 0], [11, 2], [14, 1], [15, 2], [17, 3]];
+const mathsRounds = { count: countRounds, operations: operationRounds, compare: comparisonRounds, order: orderRounds };
 const maths = { mode: "count", round: 0 };
 const mathsRings = document.querySelector("#maths-rings");
 const mathsEquation = document.querySelector("#maths-equation");
+const mathsSequence = document.querySelector("#maths-sequence");
 const mathsAnswers = document.querySelector("#maths-answers");
 const mathsStatus = document.querySelector("#maths-status");
 const mathsNext = document.querySelector("#maths-next");
@@ -2048,17 +2133,89 @@ function ringSet(amount, removed = 0) {
   return set;
 }
 
+function numberChoices(answer, minimum, maximum) {
+  const first = Math.max(minimum, Math.min(maximum - 2, answer - 1));
+  return shuffled([first, first + 1, first + 2]);
+}
+
+function showMathsChoices(choices, answer, onCorrect, retry) {
+  mathsAnswers.classList.toggle("two-answers", choices.length === 2);
+  mathsAnswers.replaceChildren(...choices.map((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "letter-tile practice-answer";
+    button.classList.toggle("word-choice", typeof choice === "string");
+    button.textContent = choice;
+    button.addEventListener("click", () => {
+      const correct = choice === answer;
+      practiceAnswer(button, correct, mathsStatus, mathsNext, correct ? onCorrect() : retry);
+    });
+    return button;
+  }));
+}
+
+function startComparison([left, right, more]) {
+  const word = more ? "more" : "fewer";
+  const leftWins = more ? left > right : left < right;
+  document.querySelector("#maths-title").textContent = "Which side has " + word + " rings?";
+  mathsRings.classList.add("two-sets");
+  const groups = [[left, "Left"], [right, "Right"]].map(([count, label]) => {
+    const group = ringSet(count);
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", label + " rings");
+    return group;
+  });
+  mathsRings.replaceChildren(...groups);
+  practicePrompt(mathsStatus, mathsNext, "Count the rings on each side.");
+  const answer = leftWins ? "Left" : "Right";
+  showMathsChoices(["Left", "Right"], answer, () => "The " + answer.toLowerCase() + " side has " + word + " rings!", "Try counting each side again.");
+}
+
+function startNumberOrder([first, missing]) {
+  document.querySelector("#maths-title").textContent = "Which number is missing?";
+  mathsSequence.replaceChildren(...Array.from({ length: 4 }, (_, slot) => {
+    const value = document.createElement("span");
+    value.className = "pattern-piece";
+    value.textContent = slot === missing ? "?" : first + slot;
+    if (slot === missing) {
+      value.classList.add("placeholder");
+      value.setAttribute("aria-label", "Missing number");
+    }
+    return value;
+  }));
+  const answer = first + missing;
+  practicePrompt(mathsStatus, mathsNext, "Count in order to find the missing number.");
+  showMathsChoices(numberChoices(answer, 1, 20), answer, () => {
+    const gap = mathsSequence.children[missing];
+    gap.classList.remove("placeholder");
+    gap.removeAttribute("aria-label");
+    gap.textContent = answer;
+    return "You found " + answer + "!";
+  }, "Try saying the numbers in order.");
+}
+
 function startMathsRound() {
+  const rounds = mathsRounds[maths.mode];
+  const round = rounds[maths.round];
   const counting = maths.mode === "count";
-  const [left, change] = counting ? [countRounds[maths.round], 0] : operationRounds[maths.round];
+  const comparing = maths.mode === "compare";
+  const ordering = maths.mode === "order";
+  const last = maths.round === rounds.length - 1;
+  document.querySelector("#maths-round").textContent = "Round " + (maths.round + 1) + " of " + rounds.length;
+  mathsModeControls.forEach((button) => setPressed(button, button.dataset.mathsMode === maths.mode));
+  mathsNext.textContent = last ? (counting ? "Try adding" : "Play again") : "Next round";
+  mathsRings.hidden = ordering;
+  mathsRings.classList.toggle("comparing", comparing);
+  mathsSequence.hidden = !ordering;
+  mathsEquation.hidden = maths.mode !== "operations";
+  if (comparing) return startComparison(round);
+  if (ordering) return startNumberOrder(round);
+
+  const [left, change] = counting ? [round, 0] : round;
   const answer = left + change;
-  const count = counting ? countRounds.length : operationRounds.length;
   const subtracting = change < 0;
   const adding = change > 0;
-  const last = maths.round === count - 1;
   document.querySelector("#maths-title").textContent = subtracting ? "How many are left?" : "How many rings?";
-  document.querySelector("#maths-round").textContent = "Round " + (maths.round + 1) + " of " + count;
-  mathsModeControls.forEach((button) => setPressed(button, button.dataset.mathsMode === maths.mode));
   mathsRings.classList.toggle("two-sets", adding);
   mathsRings.replaceChildren(ringSet(left, subtracting ? -change : 0));
   if (adding) {
@@ -2068,30 +2225,12 @@ function startMathsRound() {
     sign.setAttribute("aria-hidden", "true");
     mathsRings.append(sign, ringSet(change));
   }
-  mathsEquation.hidden = counting;
   mathsEquation.textContent = counting ? "" : left + (subtracting ? " − " : " + ") + Math.abs(change) + " = ?";
-  mathsNext.textContent = last ? (counting ? "Try adding" : "Play again") : "Next round";
   practicePrompt(mathsStatus, mathsNext, subtracting ? "Count the rings that are left." : "Tap rings as you count, then pick a number.");
-
-  const firstChoice = Math.max(0, Math.min(8, answer - 1));
-  const choices = shuffled([firstChoice, firstChoice + 1, firstChoice + 2]);
-  mathsAnswers.replaceChildren(...choices.map((choice) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "letter-tile practice-answer";
-    button.textContent = choice;
-    button.addEventListener("click", () => {
-      const correct = choice === answer;
-      if (correct && !counting) {
-        mathsEquation.textContent = left + (subtracting ? " − " : " + ") + Math.abs(change) + " = " + answer;
-      }
-      const message = correct
-        ? answer + (answer === 1 ? " ring" : " rings") + (subtracting ? " left!" : "!")
-        : "Give the rings another count.";
-      practiceAnswer(button, correct, mathsStatus, mathsNext, message);
-    });
-    return button;
-  }));
+  showMathsChoices(numberChoices(answer, 0, 10), answer, () => {
+    if (!counting) mathsEquation.textContent = mathsEquation.textContent.replace("?", String(answer));
+    return answer + (answer === 1 ? " ring" : " rings") + (subtracting ? " left!" : "!");
+  }, "Give the rings another count.");
 }
 
 mathsModeControls.forEach((button) => button.addEventListener("click", () => {
@@ -2102,24 +2241,40 @@ mathsModeControls.forEach((button) => button.addEventListener("click", () => {
 }));
 mathsNext.addEventListener("click", () => {
   maths.round += 1;
-  const count = maths.mode === "count" ? countRounds.length : operationRounds.length;
-  if (maths.round === count) {
+  if (maths.round === mathsRounds[maths.mode].length) {
     maths.round = 0;
-    maths.mode = "operations";
+    if (maths.mode === "count") maths.mode = "operations";
   }
   startMathsRound();
   mathsAnswers.firstElementChild.focus({ preventScroll: true });
 });
 
 const memoryPictures = ["sonic", "tails", "amy", "knuckles", "shadow", "stitch", "chase", "marshall", "skye", "rubble"];
+const memoryLevels = [
+  { name: "Friends", pictures: memoryPictures },
+  { name: "Fruit", pictures: ["apple", "banana", "pear", "orange", "grapes", "strawberry", "watermelon"] },
+  { name: "Animals", pictures: ["cat", "dog", "fish", "duck", "frog", "bat", "rabbit", "bear", "mouse", "monkey"] },
+  { name: "Shapes", pictures: ["circle", "square", "triangle", "diamond", "heart", "oval", "star"] },
+  { name: "Everyday things", pictures: ["book", "pencil", "cup", "hat", "ball", "kite", "bus", "boat"] },
+  { name: "Letters", pictures: schoolLetters },
+  { name: "Numbers", pictures: schoolNumbers }
+];
+const savedMemory = readSetting("memory-levels", {});
+const memoryProgress = Object.fromEntries([3, 6].map((size) => {
+  const level = savedMemory?.[size];
+  return [size, Number.isInteger(level) && level >= 0 && level < memoryLevels.length ? level : 0];
+}));
 const memory = { pairs: 3, deck: [], open: [], matched: new Set(), hideTimer: undefined };
 const memoryCards = document.querySelector("#memory-cards");
+const memoryLevel = document.querySelector("#memory-level");
 const memoryCount = document.querySelector("#memory-count");
 const memoryStatus = document.querySelector("#memory-status");
 const memoryNext = document.querySelector("#memory-next");
 const memoryModeControls = [...document.querySelectorAll("[data-memory-pairs]")];
 
 function pictureName(art) {
+  if (schoolLetters.includes(art)) return "letter " + art;
+  if (schoolNumbers.includes(art)) return "number " + art;
   return friends.find((friend) => friend.art === art)?.name ?? (art === "ring" ? "gold ring" : art);
 }
 
@@ -2168,7 +2323,10 @@ function flipMemoryCard(index) {
 
 function startMemoryRound() {
   clearTimeout(memory.hideTimer);
-  const pictures = memory.pairs === 3 ? memoryPictures.slice(0, 3) : shuffled(memoryPictures).slice(0, memory.pairs);
+  const level = memoryProgress[memory.pairs];
+  const theme = memoryLevels[level];
+  const pictures = shuffled(theme.pictures).slice(0, memory.pairs);
+  memoryLevel.textContent = "Level " + (level + 1) + " of " + memoryLevels.length + " · " + theme.name;
   memory.deck = shuffled([...pictures, ...pictures]);
   memory.open = [];
   memory.matched.clear();
@@ -2182,7 +2340,7 @@ function startMemoryRound() {
     button.addEventListener("click", () => flipMemoryCard(index));
     return button;
   }));
-  memoryNext.textContent = memory.pairs === 3 ? "Try 6 pairs" : "Play again";
+  memoryNext.textContent = level === memoryLevels.length - 1 ? "Play again" : "Next level";
   practicePrompt(memoryStatus, memoryNext, "Turn over two cards to find a pair.");
   updateMemoryCards();
 }
@@ -2195,7 +2353,8 @@ memoryModeControls.forEach((button) => button.addEventListener("click", () => {
 }));
 document.querySelector("#memory-shuffle").addEventListener("click", startMemoryRound);
 memoryNext.addEventListener("click", () => {
-  memory.pairs = 6;
+  memoryProgress[memory.pairs] = (memoryProgress[memory.pairs] + 1) % memoryLevels.length;
+  saveSetting("memory-levels", memoryProgress);
   startMemoryRound();
   memoryCards.firstElementChild.focus({ preventScroll: true });
 });
@@ -2216,6 +2375,29 @@ const patternRounds = [
   { row: ["sonic", "tails", "amy", "sonic", "tails"], choices: ["amy", "sonic", "tails"] },
   { row: ["boat", "boat", "kite", "kite", "boat"], choices: ["boat", "kite", "ball"] }
 ];
+const oddRounds = [
+  ["apple", "cat", "dog", "rabbit"],
+  ["boat", "grapes", "pear", "strawberry"],
+  ["duck", "circle", "square", "diamond"],
+  ["frog", "book", "pencil", "cup"],
+  ["5", "C", "D", "M"],
+  ["A", "2", "4", "7"]
+];
+const sortGroups = [
+  { key: "fruit", art: "grapes", label: "Fruit" },
+  { key: "animals", art: "dog", label: "Animals" },
+  { key: "shapes", art: "triangle", label: "Shapes" }
+];
+const sortRounds = [
+  ["apple", "fruit"], ["frog", "animals"], ["square", "shapes"],
+  ["watermelon", "fruit"], ["bat", "animals"], ["oval", "shapes"]
+];
+const focusModes = {
+  find: { rounds: findRounds, title: "Find this picture", prompt: "Tap the matching picture below.", success: "You found the match!" },
+  patterns: { rounds: patternRounds, title: "What comes next?", prompt: "Pick the picture that finishes the pattern.", success: "You finished the pattern!" },
+  odd: { rounds: oddRounds, title: "Which one is different?", prompt: "Three go together. Tap the one that is different.", success: "You found the odd one out!" },
+  sort: { rounds: sortRounds, title: "Which group does it belong in?", prompt: "Choose fruit, animals, or shapes.", success: "You found the right group!" }
+};
 const focusPractice = { mode: "find", round: 0 };
 const focusPrompt = document.querySelector("#focus-prompt");
 const focusAnswers = document.querySelector("#focus-answers");
@@ -2239,17 +2421,23 @@ function patternPiece(art) {
 }
 
 function startFocusRound() {
-  const pattern = focusPractice.mode === "patterns";
-  const rounds = pattern ? patternRounds : findRounds;
-  const round = rounds[focusPractice.round];
+  const { mode, round: index } = focusPractice;
+  const config = focusModes[mode];
+  const round = config.rounds[index];
+  const pattern = mode === "patterns";
+  const odd = mode === "odd";
+  const sorting = mode === "sort";
   const pictures = pattern ? round.choices : round;
-  const answer = pictures[0];
-  const last = focusPractice.round + 1 === rounds.length;
-  document.querySelector("#focus-title").textContent = pattern ? "What comes next?" : "Find this picture";
-  document.querySelector("#focus-round").textContent = "Round " + (focusPractice.round + 1) + " of " + rounds.length;
+  const options = sorting ? sortGroups : pictures.map((art) => ({ key: art, art }));
+  const answer = sorting ? round[1] : pictures[0];
+  const last = index + 1 === config.rounds.length;
+  document.querySelector("#focus-title").textContent = config.title;
+  document.querySelector("#focus-round").textContent = "Round " + (index + 1) + " of " + config.rounds.length;
   focusModeControls.forEach((button) => setPressed(button, button.dataset.focusMode === focusPractice.mode));
-  focusNext.textContent = last ? (pattern ? "Play again" : "Try patterns") : "Next round";
-  practicePrompt(focusStatus, focusNext, pattern ? "Pick the picture that finishes the pattern." : "Tap the matching picture below.");
+  focusNext.textContent = last ? (mode === "find" ? "Try patterns" : "Play again") : "Next round";
+  practicePrompt(focusStatus, focusNext, config.prompt);
+  focusPrompt.hidden = odd;
+  focusAnswers.classList.toggle("four-choices", odd);
 
   const prompt = document.createElement("div");
   prompt.className = pattern ? "pattern-row" : "focus-target";
@@ -2257,22 +2445,29 @@ function startFocusRound() {
     prompt.setAttribute("role", "group");
     prompt.setAttribute("aria-label", "Picture pattern");
     prompt.append(...round.row.map(patternPiece), patternPiece());
-  } else {
+  } else if (!odd) {
+    const clue = sorting ? round[0] : answer;
     prompt.setAttribute("role", "img");
-    prompt.setAttribute("aria-label", pictureName(answer));
-    prompt.append(pictureBadge(answer, 76));
+    prompt.setAttribute("aria-label", pictureName(clue));
+    prompt.append(pictureBadge(clue, 76));
   }
   focusPrompt.replaceChildren(prompt);
-  focusAnswers.replaceChildren(...shuffled(pictures).map((art) => {
+  focusAnswers.replaceChildren(...shuffled(options).map(({ key, art, label }) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "letter-tile practice-answer picture";
-    button.setAttribute("aria-label", pictureName(art));
+    button.setAttribute("aria-label", label ?? pictureName(art));
     button.append(pictureBadge(art, 49));
+    if (label) {
+      button.classList.add("category");
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      button.append(caption);
+    }
     button.addEventListener("click", () => {
-      const correct = art === answer;
+      const correct = key === answer;
       if (correct && pattern) prompt.lastElementChild.replaceWith(patternPiece(art));
-      const message = correct ? (pattern ? "You finished the pattern!" : "You found the match!") : "Look again and try another picture.";
+      const message = correct ? config.success : "Look again and try another picture.";
       practiceAnswer(button, correct, focusStatus, focusNext, message);
     });
     return button;
@@ -2287,10 +2482,10 @@ focusModeControls.forEach((button) => button.addEventListener("click", () => {
 }));
 focusNext.addEventListener("click", () => {
   focusPractice.round += 1;
-  const count = focusPractice.mode === "find" ? findRounds.length : patternRounds.length;
+  const count = focusModes[focusPractice.mode].rounds.length;
   if (focusPractice.round === count) {
-    focusPractice.mode = "patterns";
     focusPractice.round = 0;
+    if (focusPractice.mode === "find") focusPractice.mode = "patterns";
   }
   startFocusRound();
   focusAnswers.firstElementChild.focus({ preventScroll: true });
